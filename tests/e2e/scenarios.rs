@@ -177,7 +177,8 @@ async fn an_on_request_scenario_says_so_instead_of_an_interval() {
         .args(["scenarios", "get", SCENARIO, "--jq", ".onRequest"])
         .assert()
         .success()
-        .stdout("true\n");
+        // jq ends its lines with CRLF on Windows.
+        .stdout(predicate::function(|s: &str| s.trim_end() == "true"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
