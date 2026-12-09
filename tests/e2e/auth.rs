@@ -135,6 +135,25 @@ async fn login_does_not_store_a_key_the_api_refuses() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn closed_personal_access_points_to_an_api_key() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/me"))
+        .respond_with(problem("personal-access-closed", 403))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .env("TWOBEC_TOKEN", "a-person-access-token")
+        .args(["auth", "status"])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("only accepts API keys"))
+        .stderr(predicate::str::contains("2bec auth login --with-token"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn status_without_credential_exits_with_auth_code() {
     let server = MockServer::start().await;
     let dir = TempDir::new().unwrap();
