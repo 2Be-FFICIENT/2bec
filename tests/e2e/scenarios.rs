@@ -20,7 +20,7 @@ fn item(id: &str, name: &str, kind: &str) -> serde_json::Value {
         "browser": if social { serde_json::Value::Null } else { "Chrome".into() },
         "voiceCall": false, "active": true,
         "intervalSeconds": if social { 1800 } else { 300 },
-        "replayAcceleration": false,
+        "onRequest": false, "replayAcceleration": false,
         "group": {"id": GROUP, "name": "Web"},
         "socialSource": if social { "twitter".into() } else { serde_json::Value::Null }
     })
@@ -135,6 +135,49 @@ async fn list_all_follows_cursors_and_labels_social_rows() {
         .stdout(predicate::str::contains(format!(
             "{SOCIAL}\tBrand on X\tsocial\tyes\t30m\tWeb\t-\n"
         )));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_on_request_scenario_says_so_instead_of_an_interval() {
+    let mut row = item(SCENARIO, "Checkout", "transaction");
+    row["intervalSeconds"] = serde_json::Value::Null;
+    row["onRequest"] = true.into();
+    let mut one = scenario();
+    one["intervalSeconds"] = serde_json::Value::Null;
+    one["onRequest"] = true.into();
+
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/scenarios"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "items": [row], "next": null, "total": 1
+        })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/scenarios/{SCENARIO}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(one))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["scenarios", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!(
+            "{SCENARIO}\tCheckout\ttransaction\tyes\ton request\tWeb\t"
+        )));
+    cmd(&server, &dir)
+        .args(["scenarios", "get", SCENARIO])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Interval:     on request"));
+    cmd(&server, &dir)
+        .args(["scenarios", "get", SCENARIO, "--jq", ".onRequest"])
+        .assert()
+        .success()
+        .stdout("true\n");
 }
 
 #[tokio::test(flavor = "multi_thread")]
