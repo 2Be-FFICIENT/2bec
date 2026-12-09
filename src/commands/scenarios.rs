@@ -145,7 +145,7 @@ Examples:
   2bec scenarios response-times 7f3c...
   2bec scenarios response-times 7f3c... --period last30d --json   # daily and hourly series
 
-Milliseconds over the successful runs. At most 92 days; 409 social-scenario
+Milliseconds over the successful runs. At most 184 days; 409 social-scenario
 for a social monitoring one. The fleet view is `2bec metrics response-times`.")]
     ResponseTimes {
         /// Scenario id
