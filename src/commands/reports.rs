@@ -265,7 +265,7 @@ response-times (1 to 15, --stat p85|p50|mean|max), voice-quality (1 to 20),
 grouped-availability or comparative (--report, --stat p85|p50|mean for a
 comparative one). Each mail covers the last complete period. 1 to 20
 recipients in all. The key is the schedule's creator: revoking it stops the
-schedule. 20 schedules per space (409 limit-reached).")]
+schedule.")]
     Create {
         /// Report type
         #[arg(long = "type", value_name = "TYPE")]

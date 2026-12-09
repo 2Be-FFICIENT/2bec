@@ -55,7 +55,7 @@ Examples:
   2bec metrics response-times
   2bec metrics response-times --scenario 7f3c... --period last30d
 
-At most 15 scenarios and 92 days; one scenario's steps are at
+At most 15 scenarios and 184 days; one scenario's steps are at
 `2bec scenarios response-times <id>`. The daily series is in --json only.")]
     ResponseTimes {
         #[command(flatten)]
@@ -84,7 +84,7 @@ Examples:
   2bec metrics social --period today --interval 15
   2bec metrics social --events --period yesterday --json
 
-At most 30 scenarios and 92 days. --interval sets the bucket length in
+At most 30 scenarios and 397 days (13 months). --interval sets the bucket length in
 minutes (10, 15, 30, 60, 120 or 240; chosen from the period by default).
 The per-bucket series is in --json only; --events adds the posts, newest first.")]
     Social {
