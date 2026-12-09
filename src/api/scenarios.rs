@@ -34,9 +34,13 @@ pub struct ScenarioListItem {
     pub active: Option<bool>,
     /// Seconds between two scheduled runs; `None` on request or unknown.
     pub interval_seconds: Option<i64>,
+    /// Never run by the schedule, only by an immediate run request.
+    #[serde(default)]
+    pub on_request: bool,
     pub replay_acceleration: bool,
     pub group: Option<GroupRef>,
-    /// `twitter`, `totalBug` or `unknown` for a social scenario.
+    /// `twitter`, `totalBug`, `appStore`, `googlePlay` or `unknown` for a
+    /// social scenario.
     pub social_source: Option<String>,
 }
 
@@ -93,6 +97,8 @@ pub struct Scenario {
     pub voice_call: bool,
     pub active: Option<bool>,
     pub interval_seconds: Option<i64>,
+    #[serde(default)]
+    pub on_request: bool,
     pub replay_acceleration: bool,
     pub group: Option<GroupRef>,
     pub social_source: Option<String>,
@@ -207,7 +213,7 @@ mod tests {
         let json = serde_json::json!({
             "id": "a", "name": "Login", "kind": "transaction", "description": null,
             "os": "Windows", "browser": "Chrome", "voiceCall": false, "active": true,
-            "intervalSeconds": 300, "replayAcceleration": true,
+            "intervalSeconds": 300, "onRequest": false, "replayAcceleration": true,
             "group": {"id": "g", "name": "Web"}, "socialSource": null,
             "createdAt": "2026-01-01T00:00:00+00:00", "updatedAt": null,
             "monitoring": {"state": "on", "since": null, "until": null, "comment": null},
@@ -219,6 +225,23 @@ mod tests {
         let s: Scenario = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(s.steps.as_ref().unwrap()[0].label, "Open");
         assert_eq!(serde_json::to_value(&s).unwrap(), json);
+    }
+
+    #[test]
+    fn on_request_scenario_parses_and_older_answers_default() {
+        let mut json = serde_json::json!({
+            "id": "a", "name": "Checkout", "kind": "transaction", "description": null,
+            "os": null, "browser": null, "voiceCall": false, "active": true,
+            "intervalSeconds": null, "onRequest": true, "replayAcceleration": false,
+            "group": null, "socialSource": null
+        });
+        let s: ScenarioListItem = serde_json::from_value(json.clone()).unwrap();
+        assert!(s.on_request);
+        assert_eq!(s.interval_seconds, None);
+
+        json.as_object_mut().unwrap().remove("onRequest");
+        let s: ScenarioListItem = serde_json::from_value(json).unwrap();
+        assert!(!s.on_request);
     }
 
     #[test]

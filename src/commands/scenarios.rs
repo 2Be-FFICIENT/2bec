@@ -853,7 +853,7 @@ async fn list(
                 s.name.clone(),
                 kind_label(&s.kind, s.voice_call),
                 active_label(s.active),
-                interval(s.interval_seconds),
+                schedule(s.interval_seconds, s.on_request),
                 or_dash(s.group.as_ref().map(|g| g.name.as_str())),
                 platform(s.os.as_deref(), s.browser.as_deref()),
             ]);
@@ -900,7 +900,10 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
             ""
         }
     );
-    println!("Interval:     {}", interval(s.interval_seconds));
+    println!(
+        "Interval:     {}",
+        schedule(s.interval_seconds, s.on_request)
+    );
     if let Some(src) = &s.social_source {
         println!("Source:       {src}");
     }
@@ -973,7 +976,17 @@ fn group_label(group: Option<&scenarios::GroupRef>) -> String {
     group.map_or("-".into(), |g| format!("{} ({})", g.name, g.id))
 }
 
-/// Seconds as `5m`, `1h30m` or `45s`; a dash when on request.
+/// The cadence of a scenario: `on request` when the schedule never runs it,
+/// else its interval.
+fn schedule(seconds: Option<i64>, on_request: bool) -> String {
+    if on_request {
+        "on request".into()
+    } else {
+        interval(seconds)
+    }
+}
+
+/// Seconds as `5m`, `1h30m` or `45s`; a dash when unknown.
 fn interval(seconds: Option<i64>) -> String {
     let Some(s) = seconds else {
         return "-".into();
@@ -1061,6 +1074,9 @@ mod tests {
         assert_eq!(interval(Some(45)), "45s");
         assert_eq!(interval(Some(0)), "0s");
         assert_eq!(interval(None), "-");
+        assert_eq!(schedule(Some(300), false), "5m");
+        assert_eq!(schedule(None, false), "-");
+        assert_eq!(schedule(None, true), "on request");
         assert_eq!(ms(1500.0), "1.5s");
         assert_eq!(ms(800.0), "800ms");
         assert_eq!(kind_label("transaction", true), "voice");
