@@ -168,6 +168,7 @@ fn is_auth_code(code: &str) -> bool {
             | "token-expired"
             | "scope-missing"
             | "staff-not-allowed"
+            | "personal-access-closed"
     )
 }
 
@@ -191,6 +192,9 @@ fn auth_message(p: &Problem) -> String {
             None => "credential lacks the scope this command needs".into(),
         },
         "staff-not-allowed" => "staff accounts cannot use the API: use an API key".into(),
+        "personal-access-closed" => "this space only accepts API keys: ask a Scenario Admin to \
+             open personal access, or log in with an API key (`2bec auth login --with-token`)"
+            .into(),
         other => format!("authentication failed ({other})"),
     }
 }
@@ -255,6 +259,18 @@ mod tests {
         assert_eq!(
             e.to_string(),
             "API key was revoked: create a new one and run `2bec auth login`"
+        );
+    }
+
+    #[test]
+    fn closed_personal_access_is_an_auth_failure() {
+        let e = ApiError::from_response(403, None, &body("personal-access-closed", 403));
+        assert_eq!(e.exit_code(), exit::AUTH);
+        assert!(!e.is_transient());
+        assert_eq!(
+            e.to_string(),
+            "this space only accepts API keys: ask a Scenario Admin to open personal access, \
+             or log in with an API key (`2bec auth login --with-token`)"
         );
     }
 

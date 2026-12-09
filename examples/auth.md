@@ -26,6 +26,11 @@ login up within a few seconds. Access tokens last an hour and are renewed automa
 for 30 days, after which you log in again. Person logins ignore
 `Idempotency-Key` and never get `webhooks:write`; use an API key for those.
 
+A space accepts person logins only once a Scenario Admin has opened personal
+access in its administration pages. Until then every call made with your own
+login answers `403 personal-access-closed` (exit code 3) and nothing is
+stored by `auth login`: ask for the switch, or use an API key.
+
 Profiles can pin the identity server and client for other environments:
 
 ```toml
