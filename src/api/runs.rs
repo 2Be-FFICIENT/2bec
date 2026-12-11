@@ -170,6 +170,41 @@ pub struct RunComment {
     pub text: String,
 }
 
+/// Body of `POST /v2/runs:comment`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BulkCommentWrite<'a> {
+    pub runs: &'a [String],
+    pub text: &'a str,
+}
+
+/// The comment a bulk write left on one run.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunCommentRef {
+    pub run: String,
+    pub comment: RunComment,
+}
+
+/// A run a bulk write could not touch, and why (`notOwned`, `unavailable`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunRefusal {
+    pub run: String,
+    pub reason: String,
+}
+
+/// Answer of `POST /v2/runs:comment`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BulkCommentResult {
+    pub commented: i64,
+    #[serde(default)]
+    pub comments: Vec<RunCommentRef>,
+    #[serde(default)]
+    pub failed: Vec<RunRefusal>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunVerdict {

@@ -6,8 +6,8 @@ use clap::{Args, Subcommand};
 use super::Context;
 use crate::api::page::{Fetch, fetch_items};
 use crate::api::runs::{
-    self, Artifact, Diagnosis, Run, RunComment, RunListItem, RunRequest, RunRequestState,
-    RunRequestWrite, RunTags,
+    self, Artifact, BulkCommentResult, BulkCommentWrite, Diagnosis, Run, RunComment, RunListItem,
+    RunRequest, RunRequestState, RunRequestWrite, RunTags,
 };
 use crate::http::WriteOptions;
 use crate::output::{OutputArgs, Table, or_dash, short_time};
@@ -261,6 +261,25 @@ The request carries an Idempotency-Key, so a retried call does not post twice.")
         run: String,
         /// Comment text (1 to 2048 characters)
         text: String,
+        #[command(flatten)]
+        output: OutputArgs,
+    },
+    /// Add the same comment to several runs (needs runs:write)
+    #[command(after_help = "\
+Examples:
+  2bec runs comments add-many \"CDN outage, see INC-42\" 7f3c... 9a1b...
+  2bec runs list --status failed --period today --jq '.[].id' \\
+    | xargs 2bec runs comments add-many \"CDN outage, see INC-42\"
+
+At most 200 runs per call. TEXT may be a literal or `@file`. Runs the API
+refuses (unknown, not visible to you, or of a social scenario) are reported
+on stderr; the command fails only when no run was commented.")]
+    AddMany {
+        /// Comment text (1 to 2048 characters)
+        text: String,
+        /// Run ids (1 to 200)
+        #[arg(required = true, value_name = "RUN")]
+        runs: Vec<String>,
         #[command(flatten)]
         output: OutputArgs,
     },
@@ -819,6 +838,44 @@ async fn comments(ctx: &Context, cmd: CommentsCommand) -> Result<()> {
                 .await?;
             let c: RunComment = resp.json()?;
             print_comment(&c, resp.etag.as_deref(), output)
+        }
+        CommentsCommand::AddMany { text, runs, output } => {
+            let mut ids: Vec<String> = Vec::new();
+            for run in runs {
+                ensure_guid("run id", &run)?;
+                if !ids.iter().any(|i| i.eq_ignore_ascii_case(&run)) {
+                    ids.push(run);
+                }
+            }
+            if ids.len() > 200 {
+                bail!("{} runs given; the limit is 200 per call", ids.len());
+            }
+            let text = read_text(&text)?;
+            ensure_comment_text(&text)?;
+            let result: BulkCommentResult = ctx
+                .client()?
+                .post_json(
+                    "v2/runs:comment",
+                    &BulkCommentWrite {
+                        runs: &ids,
+                        text: &text,
+                    },
+                    &WriteOptions::idempotent(),
+                )
+                .await?
+                .json()?;
+            if output.wants_json() {
+                output.print_json(&result)?;
+            } else {
+                println!("Commented {} of {} runs", result.commented, ids.len());
+                for f in &result.failed {
+                    eprintln!("warning: run {} was not commented ({})", f.run, f.reason);
+                }
+            }
+            if result.commented == 0 {
+                bail!("no run was commented");
+            }
+            Ok(())
         }
         CommentsCommand::Edit {
             run,

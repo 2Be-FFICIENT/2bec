@@ -24,6 +24,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("POST", "v2/runs/{}/tags", "runs:write"),
     ("DELETE", "v2/runs/{}/tags/{}", "runs:write"),
     ("POST", "v2/runs:tag", "runs:write"),
+    ("POST", "v2/runs:comment", "runs:write"),
     ("GET", "v2/alerts", "alerts:read"),
     ("POST", "v2/alerts", "alerts:write"),
     ("GET", "v2/alerts/{}", "alerts:read"),
