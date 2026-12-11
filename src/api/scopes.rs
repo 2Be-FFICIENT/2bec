@@ -7,6 +7,7 @@
 const TABLE: &[(&str, &str, &str)] = &[
     ("GET", "v2/run-requests", "runs:request"),
     ("GET", "v2/run-requests/{}", "runs:request"),
+    ("DELETE", "v2/run-requests/{}", "runs:request"),
     ("GET", "v2/runs", "runs:read"),
     ("GET", "v2/runs/facets", "runs:read"),
     ("GET", "v2/runs/{}", "runs:read"),

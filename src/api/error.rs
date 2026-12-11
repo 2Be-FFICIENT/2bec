@@ -47,6 +47,10 @@ pub struct Problem {
     pub instance: Option<String>,
     #[serde(default)]
     pub trace_id: Option<String>,
+    /// Which case of the problem this is, on the problems that have several
+    /// (`run-request-not-withdrawable`: terminal, dispatched or unsupported).
+    #[serde(default)]
+    pub reason: Option<String>,
     /// The scope the operation needed, filled in by the client on `scope-missing`.
     #[serde(skip)]
     pub required_scope: Option<&'static str>,
@@ -200,9 +204,13 @@ fn auth_message(p: &Problem) -> String {
 }
 
 fn problem_message(p: &Problem) -> String {
-    match &p.detail {
-        Some(d) if !d.is_empty() => format!("{} ({})", d, p.code()),
-        _ => format!("{} ({})", p.title, p.code()),
+    let text = match &p.detail {
+        Some(d) if !d.is_empty() => d,
+        _ => &p.title,
+    };
+    match &p.reason {
+        Some(reason) => format!("{text} ({}: {reason})", p.code()),
+        None => format!("{text} ({})", p.code()),
     }
 }
 
@@ -288,6 +296,18 @@ mod tests {
         assert_eq!(e.exit_code(), exit::API);
         assert_eq!(e.to_string(), "D (invalid-query)");
         assert!(!e.is_transient());
+    }
+
+    #[test]
+    fn a_problem_reason_is_shown_with_the_code() {
+        let body = r#"{"type":"urn:pegas:problem:run-request-not-withdrawable","title":"T",
+            "status":409,"detail":"D","reason":"dispatched"}"#;
+        let e = ApiError::from_response(409, None, body);
+        assert_eq!(e.exit_code(), exit::API);
+        assert_eq!(
+            e.to_string(),
+            "D (run-request-not-withdrawable: dispatched)"
+        );
     }
 
     #[test]
