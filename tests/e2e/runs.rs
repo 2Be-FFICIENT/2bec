@@ -598,6 +598,97 @@ async fn requests_list_has_a_run_column() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn requests_withdraw_takes_a_queued_request_back() {
+    let server = MockServer::start().await;
+    let mut withdrawn = request("sleeping");
+    withdrawn["outcome"] = "withdrawn".into();
+    withdrawn["queueReason"] = serde_json::Value::Null;
+    withdrawn["terminal"] = true.into();
+    withdrawn["withdrawnAt"] = "2026-10-11T10:00:20+02:00".into();
+    withdrawn["withdrawnBy"] = "ci".into();
+    Mock::given(method("DELETE"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(withdrawn))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "withdraw", REQUEST])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!(
+            "Withdrew request {REQUEST} of Login: withdrawn (sleeping)"
+        )));
+
+    cmd(&server, &dir)
+        .args([
+            "runs",
+            "requests",
+            "withdraw",
+            REQUEST,
+            "--jq",
+            ".withdrawnBy",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"ci\""));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_withdraw_says_why_it_was_refused() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(
+            ResponseTemplate::new(409)
+                .insert_header("content-type", "application/problem+json")
+                .set_body_json(serde_json::json!({
+                    "type": "urn:pegas:problem:run-request-not-withdrawable",
+                    "title": "The request cannot be withdrawn.", "status": 409,
+                    "detail": "The run was dispatched to a robot.", "reason": "dispatched"
+                })),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "withdraw", REQUEST])
+        .assert()
+        .code(5)
+        .stderr(predicate::str::contains(
+            "The run was dispatched to a robot. (run-request-not-withdrawable: dispatched)",
+        ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_withdraw_checks_the_id_and_the_scope() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(problem("scope-missing", 403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "withdraw", "nope"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("run request id"));
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "withdraw", REQUEST])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("runs:request"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn requests_state_shows_the_open_request_and_typical_duration() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

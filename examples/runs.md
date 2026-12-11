@@ -14,6 +14,7 @@ Listing, inspecting, triggering and annotating scenario runs.
 2bec runs trigger <scenario> --var USER=bob --wait   # needs runs:request
 2bec runs requests state <scenario>                  # quota, variables, open and recent requests
 2bec runs requests list --period last30d / get <id>
+2bec runs requests withdraw <id>                     # take back a request still queued
 ```
 
 Writes carry an `Idempotency-Key`, so a retried `comments add`, `tag` or

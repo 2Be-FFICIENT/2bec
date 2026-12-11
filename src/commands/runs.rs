@@ -199,6 +199,20 @@ enum RequestsCommand {
         #[command(flatten)]
         output: OutputArgs,
     },
+    /// Take a request back before its run starts
+    #[command(after_help = "\
+Example:
+  2bec runs requests withdraw 5d2e...
+
+Only a request still queued can be withdrawn: the API refuses one that is
+over, whose run already started, or whose scheduler cannot take it back.
+A withdrawn request still counts in the quota.")]
+    Withdraw {
+        /// Run request id
+        id: String,
+        #[command(flatten)]
+        output: OutputArgs,
+    },
     /// Whether a scenario can be triggered now: quota, variables, open and recent requests
     State {
         /// Scenario id
@@ -659,6 +673,24 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
             for w in &r.warnings {
                 println!("Warning:   {w}");
             }
+            Ok(())
+        }
+        RequestsCommand::Withdraw { id, output } => {
+            ensure_guid("run request id", &id)?;
+            let r: RunRequest = ctx
+                .client()?
+                .delete(&format!("v2/run-requests/{id}"), &WriteOptions::default())
+                .await?
+                .json()?;
+            if output.wants_json() {
+                return output.print_json(&r);
+            }
+            println!(
+                "Withdrew request {} of {}: {}",
+                r.id,
+                r.scenario.name,
+                outcome_line(&r)
+            );
             Ok(())
         }
         RequestsCommand::State { scenario, output } => {
