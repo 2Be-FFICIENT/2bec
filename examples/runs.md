@@ -5,7 +5,7 @@ Listing, inspecting, triggering and annotating scenario runs.
 ```sh
 2bec runs list --status failed --period today       # table on a TTY, TSV in a pipe
 2bec runs list --scenario <id> --period last7d --all --json
-2bec runs get <run>                                  # steps, failure, tags, artifacts
+2bec runs get <run>                                  # steps, thresholds, values, failure, tags
 2bec runs diagnosis <run> --opale                    # verdict, journey, AI analysis
 2bec runs artifacts <run>
 2bec runs download <run> video -o run.mp4            # also screenshot, wav; -o - for stdout
