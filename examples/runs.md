@@ -11,6 +11,7 @@ Listing, inspecting, triggering and annotating scenario runs.
 2bec runs artifacts <run>
 2bec runs download <run> video -o run.mp4            # also screenshot, wav; -o - for stdout
 2bec runs comments list|get|add|edit|delete <run> …  # add/edit/delete need runs:write
+2bec runs comments add-many "text" <run>…            # same comment on up to 200 runs
 2bec runs tag <run> <tag-id>… / 2bec runs untag <run> <tag-id>
 2bec runs trigger <scenario> --var USER=bob --wait   # needs runs:request
 2bec runs requests state <scenario>                  # quota, variables, open and recent requests

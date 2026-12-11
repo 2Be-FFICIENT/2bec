@@ -325,6 +325,109 @@ async fn diagnosis_shows_the_published_values() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn comments_add_many_posts_once_and_reports_the_refused_runs() {
+    let server = MockServer::start().await;
+    let result = serde_json::json!({
+        "commented": 1,
+        "comments": [{"run": RUN, "comment": {"id": COMMENT, "author": "ci",
+            "at": "2026-10-11T09:00:00+02:00", "text": "CDN outage"}}],
+        "failed": [{"run": RUN2, "reason": "notOwned"}]
+    });
+    Mock::given(method("POST"))
+        .and(path("/v2/runs:comment"))
+        .and(header_exists("Idempotency-Key"))
+        .and(body_json(
+            serde_json::json!({"runs": [RUN, RUN2], "text": "CDN outage"}),
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_json(result.clone()))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    // A run given twice is sent once.
+    cmd(&server, &dir)
+        .args(["runs", "comments", "add-many", "CDN outage", RUN, RUN2, RUN])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Commented 1 of 2 runs"))
+        .stderr(predicate::str::contains(format!(
+            "warning: run {RUN2} was not commented (notOwned)"
+        )));
+
+    let out = cmd(&server, &dir)
+        .args([
+            "runs",
+            "comments",
+            "add-many",
+            "CDN outage",
+            RUN,
+            RUN2,
+            "--json",
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        result
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn comments_add_many_fails_when_no_run_was_commented() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v2/runs:comment"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "commented": 0, "comments": [], "failed": [{"run": RUN, "reason": "notOwned"}]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "comments", "add-many", "CDN outage", RUN])
+        .assert()
+        .failure()
+        .stdout(predicate::str::contains("Commented 0 of 1 runs"))
+        .stderr(predicate::str::contains("(notOwned)"))
+        .stderr(predicate::str::contains("no run was commented"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn comments_add_many_checks_its_arguments_locally() {
+    let server = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "comments", "add-many", "text", "nope"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("run id"));
+    cmd(&server, &dir)
+        .args(["runs", "comments", "add-many", "", RUN])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("the comment text is empty"));
+    let many: Vec<String> = (0..201)
+        .map(|i| format!("11111111-1111-4111-8111-{i:012}"))
+        .collect();
+    cmd(&server, &dir)
+        .args(["runs", "comments", "add-many", "text"])
+        .args(&many)
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "201 runs given; the limit is 200 per call",
+        ));
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn scope_missing_is_an_auth_failure() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
