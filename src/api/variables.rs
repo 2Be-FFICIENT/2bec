@@ -1,5 +1,6 @@
 //! `/v2/variables` types: the space's named values the alert hooks receive
-//! as environment variables. A secret's value is never returned.
+//! as environment variables and the scripts read as `@@name@@`. A secret's
+//! value is never returned.
 
 use serde::{Deserialize, Serialize};
 
@@ -33,6 +34,16 @@ pub struct Variable {
     /// What is known to read the variable, on the single read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub read_by: Option<Vec<VariableReader>>,
+    /// The space's scripts read the variable as `@@name@@` while a scenario runs.
+    #[serde(default)]
+    pub read_by_scripts: bool,
+    /// The alert hooks receive the variable as `env_name` (the default).
+    #[serde(default = "yes")]
+    pub read_by_alert_hooks: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,7 +64,9 @@ pub struct VariableReader {
 }
 
 /// `PUT /v2/variables/{name}`: `secret` is fixed at the creation; `value`
-/// omitted keeps the stored one; `comment` omitted keeps, `null` clears.
+/// omitted keeps the stored one; `comment` omitted keeps, `null` clears;
+/// `read_by_scripts` (false at the creation) and `read_by_alert_hooks` (true
+/// at the creation) omitted keep what is stored.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VariableWrite {
@@ -63,6 +76,10 @@ pub struct VariableWrite {
     pub value: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub comment: Option<Option<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_by_scripts: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_by_alert_hooks: Option<bool>,
 }
 
 /// The error for a name, `None` when acceptable.
@@ -104,6 +121,7 @@ mod tests {
             secret: Some(true),
             value: Some("v".into()),
             comment: Some(None),
+            ..VariableWrite::default()
         };
         assert_eq!(
             serde_json::to_value(&w).unwrap(),
@@ -112,6 +130,32 @@ mod tests {
         assert_eq!(
             serde_json::to_value(VariableWrite::default()).unwrap(),
             serde_json::json!({})
+        );
+    }
+
+    #[test]
+    fn readers_are_kept_and_default_to_hooks_only() {
+        let json = serde_json::json!({"id": "v1", "name": "N", "secret": false, "value": "x",
+            "comment": null, "createdAt": "2026-01-01T00:00:00+00:00", "updatedAt": null,
+            "updatedBy": null, "versions": 1, "envName": "P3_N"});
+        let v: Variable = serde_json::from_value(json.clone()).unwrap();
+        assert!(!v.read_by_scripts);
+        assert!(v.read_by_alert_hooks);
+
+        let mut json = json;
+        json["readByScripts"] = true.into();
+        json["readByAlertHooks"] = false.into();
+        let v: Variable = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&v).unwrap(), json);
+
+        let w = VariableWrite {
+            read_by_scripts: Some(true),
+            read_by_alert_hooks: Some(false),
+            ..VariableWrite::default()
+        };
+        assert_eq!(
+            serde_json::to_value(&w).unwrap(),
+            serde_json::json!({"readByScripts": true, "readByAlertHooks": false})
         );
     }
 
@@ -131,7 +175,8 @@ mod tests {
         let json = serde_json::json!({
             "id": "v", "name": "TOKEN", "secret": true, "value": null, "comment": null,
             "createdAt": "2026-01-01T00:00:00+00:00", "updatedAt": null, "updatedBy": null,
-            "versions": 1, "envName": "P3_TOKEN"
+            "versions": 1, "envName": "P3_TOKEN",
+            "readByScripts": false, "readByAlertHooks": true
         });
         let v: Variable = serde_json::from_value(json.clone()).unwrap();
         assert!(v.history.is_none());
