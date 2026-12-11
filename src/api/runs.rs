@@ -60,7 +60,16 @@ pub struct RunListItem {
     /// The run request the run came from; null for a scheduled run.
     #[serde(default)]
     pub request_id: Option<String>,
+    /// The steps with their timings, when asked with `include=steps`.
+    #[serde(default)]
+    pub steps: Option<Vec<RunStep>>,
+    /// The scenario's thresholds, when asked with `include=thresholds`.
+    #[serde(default)]
+    pub thresholds: Option<Thresholds>,
 }
+
+/// What `GET /v2/runs` adds to each row on request (`include=`).
+pub const INCLUDES: [&str; 2] = ["steps", "thresholds"];
 
 /// The three response time bounds, in milliseconds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -384,6 +393,26 @@ mod tests {
         assert_eq!(r.status, "failed");
         assert_eq!(r.failed_step.unwrap().label.as_deref(), Some("Login"));
         assert_eq!(r.performance, None);
+    }
+
+    #[test]
+    fn list_item_keeps_the_included_steps_and_thresholds() {
+        let json = r#"{"id":"r1","scenario":{"id":"s1","name":"Login","kind":"transaction"},
+            "startedAt":"2026-10-11T08:00:00+02:00","status":"ok","statusCode":0,
+            "performance":"target","durationMs":1234,"failedStep":null,
+            "replay":false,"tags":[],"notObservedReason":null,"requestId":null,
+            "steps":[{"id":"st1","name":"home","label":"Home","order":1,"measured":true,
+                      "durationMs":5,"serverMs":2,"bytes":100,"performance":"target",
+                      "startedAt":"2026-10-11T08:00:01+02:00",
+                      "thresholds":{"target":1000.0,"client":2000.0,"unacceptable":4000.0}}],
+            "thresholds":{"target":2000.0,"client":4000.0,"unacceptable":8000.0}}"#;
+        let r: RunListItem = serde_json::from_str(json).unwrap();
+        assert_eq!(r.steps.as_ref().unwrap().len(), 1);
+        let back = serde_json::to_value(&r).unwrap();
+        assert_eq!(
+            back,
+            serde_json::from_str::<serde_json::Value>(json).unwrap()
+        );
     }
 
     #[test]

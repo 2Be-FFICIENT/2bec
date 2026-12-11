@@ -76,6 +76,67 @@ async fn list_sends_filters_and_prints_tsv_in_a_pipe() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn list_include_asks_for_steps_and_thresholds_and_keeps_them_in_json() {
+    let server = MockServer::start().await;
+    let mut item = run_item(RUN, "ok");
+    item["steps"] = serde_json::json!([{"id": "s1", "name": "home", "label": "Home", "order": 1,
+        "measured": true, "durationMs": 700, "serverMs": 100, "bytes": 2048, "performance": "target",
+        "startedAt": "2026-10-11T08:00:01+02:00",
+        "thresholds": {"target": 1000, "client": 2000, "unacceptable": 4000}}]);
+    item["thresholds"] = serde_json::json!({"target": 2000, "client": 4000, "unacceptable": 8000});
+    Mock::given(method("GET"))
+        .and(path("/v2/runs"))
+        .and(query_param("include", "steps"))
+        .and(query_param("include", "thresholds"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "items": [item], "next": null, "total": 1
+        })))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    for include in [
+        vec!["--include", "steps,Thresholds"],
+        vec!["--include", "steps", "--include", "thresholds"],
+    ] {
+        cmd(&server, &dir)
+            .args(["runs", "list"])
+            .args(include)
+            .args([
+                "--jq",
+                ".[0] | [.steps[0].startedAt, .steps[0].thresholds.client, .thresholds.target]",
+            ])
+            .assert()
+            .success()
+            .stdout(predicate::function(|s: &str| {
+                s.split_whitespace().collect::<String>()
+                    == r#"["2026-10-11T08:00:01+02:00",2000,2000]"#
+            }));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn list_include_is_checked_locally() {
+    let server = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "list", "--include", "video", "--json"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "--include `video` is not one of steps, thresholds",
+        ));
+    cmd(&server, &dir)
+        .args(["runs", "list", "--include", "steps"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("use it with --json or --jq"));
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn list_all_follows_cursors() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
