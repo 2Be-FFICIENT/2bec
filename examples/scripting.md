@@ -63,8 +63,8 @@ Trigger the smoke scenario after a deploy, wait for the run and fail the
 pipeline unless it succeeded:
 
 ```sh
-outcome=$(2bec runs trigger "$SCENARIO" --var BUILD="$CI_COMMIT_SHA" --wait --jq '.runOutcome')
-[ "$outcome" = succeeded ] || { echo "smoke run: $outcome"; exit 1; }
+ok=$(2bec runs trigger "$SCENARIO" --var BUILD="$CI_COMMIT_SHA" --wait --jq '.runOutcome == "succeeded"')
+[ "$ok" = true ] || { echo "the smoke run did not succeed"; exit 1; }
 ```
 
 `--wait` follows the request until its run is over; `.run.id` is the run to
