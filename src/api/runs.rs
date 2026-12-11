@@ -62,6 +62,26 @@ pub struct RunListItem {
     pub request_id: Option<String>,
 }
 
+/// The three response time bounds, in milliseconds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Thresholds {
+    pub target: serde_json::Number,
+    pub client: serde_json::Number,
+    pub unacceptable: serde_json::Number,
+}
+
+/// A custom indicator of a run: a value its script published under a name.
+/// The value of a secret-named one is replaced by a mask and `masked` is true.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RunValue {
+    pub name: String,
+    pub value: Option<String>,
+    #[serde(default)]
+    pub masked: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunStep {
@@ -74,6 +94,11 @@ pub struct RunStep {
     pub server_ms: Option<i64>,
     pub bytes: Option<i64>,
     pub performance: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<String>,
+    /// The step's own thresholds; null when none is set.
+    #[serde(default)]
+    pub thresholds: Option<Thresholds>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -119,6 +144,12 @@ pub struct Run {
     /// The run request the run came from; null for a scheduled run.
     #[serde(default)]
     pub request_id: Option<String>,
+    /// The scenario's thresholds; null when none is set.
+    #[serde(default)]
+    pub thresholds: Option<Thresholds>,
+    /// What the script published while it ran, in the order published.
+    #[serde(default, deserialize_with = "super::null_as_default")]
+    pub values: Vec<RunValue>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -195,6 +226,9 @@ pub struct Diagnosis {
     pub opale: Option<Opale>,
     #[serde(default)]
     pub opale_available: bool,
+    /// What the script published during the run, as on the run itself.
+    #[serde(default, deserialize_with = "super::null_as_default")]
+    pub values: Vec<RunValue>,
 }
 
 /// One entry of `GET /v2/runs/{id}/artifacts`.
@@ -365,6 +399,42 @@ mod tests {
         assert_eq!(r.steps.len(), 1);
         assert!(r.failure.is_none());
         assert_eq!(r.artifacts, ["video"]);
+    }
+
+    #[test]
+    fn run_detail_keeps_thresholds_step_starts_and_values() {
+        let json = r#"{"id":"r1","scenario":{"id":"s1","name":"Login","kind":"transaction"},
+            "startedAt":"2026-10-11T08:00:00+02:00","endedAt":null,"status":"ok","statusCode":0,
+            "performance":"target","durationMs":10,"replay":false,"voiceCall":false,"tags":[],
+            "notObservedReason":null,
+            "steps":[{"id":"st1","name":"home","label":"Home","order":1,"measured":true,
+                      "durationMs":5,"serverMs":2,"bytes":100,"performance":"target",
+                      "startedAt":"2026-10-11T08:00:01+02:00",
+                      "thresholds":{"target":1000.0,"client":2500.5,"unacceptable":5000.0}}],
+            "failure":null,"artifacts":[],"commentCount":0,"requestId":null,
+            "thresholds":{"target":2000.0,"client":4000.0,"unacceptable":8000.0},
+            "values":[{"name":"orderId","value":"A-42","masked":false},
+                      {"name":"password","value":"***","masked":true}]}"#;
+        let r: Run = serde_json::from_str(json).unwrap();
+        assert_eq!(r.values.len(), 2);
+        assert!(r.values[1].masked);
+        assert_eq!(r.thresholds.as_ref().unwrap().client.as_f64(), Some(4000.0));
+        let back = serde_json::to_value(&r).unwrap();
+        assert_eq!(
+            back,
+            serde_json::from_str::<serde_json::Value>(json).unwrap()
+        );
+    }
+
+    #[test]
+    fn null_values_read_as_none_published() {
+        let json = r#"{"id":"r1","scenario":{"id":"s1","name":"Login","kind":"transaction"},
+            "startedAt":"2026-10-11T08:00:00+02:00","endedAt":null,"status":"ok","statusCode":0,
+            "performance":null,"durationMs":10,"replay":false,"notObservedReason":null,
+            "failure":null,"thresholds":null,"values":null}"#;
+        let r: Run = serde_json::from_str(json).unwrap();
+        assert!(r.values.is_empty());
+        assert_eq!(r.thresholds, None);
     }
 
     #[test]

@@ -177,6 +177,93 @@ async fn get_prints_the_run_and_maps_not_found() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn get_shows_thresholds_step_starts_and_published_values() {
+    let server = MockServer::start().await;
+    let mut run = run_item(RUN, "ok");
+    run["endedAt"] = "2026-10-11T08:00:02+02:00".into();
+    run["steps"] = serde_json::json!([{"id": "s1", "name": "home", "label": "Home", "order": 1,
+        "measured": true, "durationMs": 700, "serverMs": 100, "bytes": 2048, "performance": "target",
+        "startedAt": "2026-10-11T08:00:01+02:00",
+        "thresholds": {"target": 1000.0, "client": 2000.0, "unacceptable": 4000.0}}]);
+    run["failure"] = serde_json::Value::Null;
+    run["artifacts"] = serde_json::json!([]);
+    run["commentCount"] = 0.into();
+    run["thresholds"] =
+        serde_json::json!({"target": 2000.0, "client": 4000.0, "unacceptable": 8500.0});
+    run["values"] = serde_json::json!([
+        {"name": "orderId", "value": "A-42", "masked": false},
+        {"name": "password", "value": "***", "masked": true}]);
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/runs/{RUN}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(run))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "get", RUN])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Thresholds:  target 2.0s, client 4.0s, unacceptable 8.5s",
+        ))
+        .stdout(predicate::str::contains(
+            "1\tHome\t700ms\t100ms\t2048\ttarget\t2026-10-11 08:00",
+        ))
+        .stdout(predicate::str::contains("orderId\tA-42"))
+        .stdout(predicate::str::contains("password\t***"));
+
+    cmd(&server, &dir)
+        .args([
+            "runs",
+            "get",
+            RUN,
+            "--jq",
+            "[.values[1].masked, .steps[0].thresholds.client, .thresholds.unacceptable]",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::function(|s: &str| {
+            s.split_whitespace().collect::<String>() == "[true,2000.0,8500.0]"
+                || s.split_whitespace().collect::<String>() == "[true,2000,8500]"
+        }));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn diagnosis_shows_the_published_values() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/runs/{RUN}/diagnosis")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": RUN, "scenario": scenario(), "startedAt": "2026-10-11T08:00:00+02:00",
+            "endedAt": null, "status": "failed",
+            "failure": {"failedStep": null, "failedAction": null, "failedActionId": null,
+                "failedStepStartedAt": null, "failedStepDurationMs": null,
+                "inPlannedInterruption": false, "description": null, "confidence": null},
+            "verdict": {"failedStep": null, "failedAction": null, "errorMessage": null,
+                "patternSearch": null, "expectedPatternCount": 0, "textNotFound": [],
+                "webServiceErrors": []},
+            "journey": [], "tags": [], "comments": [], "opale": null, "opaleAvailable": false,
+            "values": [{"name": "orderId", "value": "A-42", "masked": false}]
+        })))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "diagnosis", RUN])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("orderId\tA-42"));
+
+    cmd(&server, &dir)
+        .args(["runs", "diagnosis", RUN, "--jq", ".values[0].name"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"orderId\""));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn scope_missing_is_an_auth_failure() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))

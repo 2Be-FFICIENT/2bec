@@ -43,7 +43,7 @@ thisMonth, lastMonth. A range spans at most 31 days.")]
         #[command(flatten)]
         output: OutputArgs,
     },
-    /// Show one run: steps, failure, tags, artifacts
+    /// Show one run: steps, thresholds, published values, failure, tags, artifacts
     Get {
         /// Run id
         id: String,
@@ -1018,6 +1018,7 @@ async fn diagnosis(ctx: &Context, id: &str, opale: bool, out: OutputArgs) -> Res
         }
         t.print();
     }
+    print_values(&d.values);
     match &d.opale {
         Some(o) => {
             println!();
@@ -1151,6 +1152,9 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
     if let Some(request) = &run.request_id {
         println!("Request:     {request}");
     }
+    if let Some(t) = &run.thresholds {
+        println!("Thresholds:  {}", thresholds(t));
+    }
     if let Some(reason) = &run.not_observed_reason {
         println!("Not observed: {reason}");
     }
@@ -1159,7 +1163,9 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
     }
     if !run.steps.is_empty() {
         println!();
-        let mut t = Table::new(["#", "STEP", "DURATION", "SERVER", "BYTES", "PERF"]);
+        let mut t = Table::new([
+            "#", "STEP", "DURATION", "SERVER", "BYTES", "PERF", "STARTED",
+        ]);
         for s in &run.steps {
             t.row([
                 s.order.to_string(),
@@ -1168,11 +1174,37 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
                 duration(s.server_ms),
                 s.bytes.map_or("-".into(), |b| b.to_string()),
                 or_dash(s.performance.as_deref()),
+                s.started_at.as_deref().map_or("-".into(), short_time),
             ]);
         }
         t.print();
     }
+    print_values(&run.values);
     Ok(())
+}
+
+/// `target 2.0s, client 4.0s, unacceptable 8.0s`.
+fn thresholds(t: &runs::Thresholds) -> String {
+    let ms = |n: &serde_json::Number| duration(n.as_f64().map(|v| v.round() as i64));
+    format!(
+        "target {}, client {}, unacceptable {}",
+        ms(&t.target),
+        ms(&t.client),
+        ms(&t.unacceptable)
+    )
+}
+
+/// The values the script published, when it published any.
+fn print_values(values: &[runs::RunValue]) {
+    if values.is_empty() {
+        return;
+    }
+    println!();
+    let mut t = Table::new(["VALUE", "CONTENT"]);
+    for v in values {
+        t.row([v.name.clone(), or_dash(v.value.as_deref())]);
+    }
+    t.print();
 }
 
 /// Milliseconds as `1.234s`, or a dash.
