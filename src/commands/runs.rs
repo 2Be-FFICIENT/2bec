@@ -28,12 +28,18 @@ Examples:
   2bec runs list --status failed --period today
   2bec runs list --scenario 7f3c... --period last7d --all --json
   2bec runs list --from 2026-10-01T00:00:00Z --to 2026-10-02T00:00:00Z
+  2bec runs list --period today --include steps,thresholds --json
 
 Periods: last24h, last7d, last30d, today, yesterday, thisWeek, lastWeek,
-thisMonth, lastMonth. A range spans at most 31 days.")]
+thisMonth, lastMonth. A range spans at most 31 days. --include adds to the
+JSON of each run its steps (timings and start) and the response time
+thresholds in force; with both, each step carries its own thresholds.")]
     List {
         #[command(flatten)]
         filter: RunFilter,
+        /// Add to each run in the JSON: steps, thresholds (repeatable or comma-separated)
+        #[arg(long, value_name = "WHAT", value_delimiter = ',')]
+        include: Vec<String>,
         /// Maximum number of runs to print
         #[arg(long, default_value_t = 50, conflicts_with = "all")]
         limit: u64,
@@ -415,10 +421,11 @@ pub async fn run(ctx: &Context, args: RunsArgs) -> Result<()> {
     match args.command {
         RunsCommand::List {
             filter,
+            include,
             limit,
             all,
             output,
-        } => list(ctx, &filter, limit, all, output).await,
+        } => list(ctx, &filter, &include, limit, all, output).await,
         RunsCommand::Get { id, output } => get(ctx, &id, output).await,
         RunsCommand::Diagnosis { id, opale, output } => diagnosis(ctx, &id, opale, output).await,
         RunsCommand::Artifacts { id, output } => artifacts(ctx, &id, output).await,
@@ -1084,11 +1091,27 @@ async fn download(
 async fn list(
     ctx: &Context,
     filter: &RunFilter,
+    include: &[String],
     limit: u64,
     all: bool,
     out: OutputArgs,
 ) -> Result<()> {
-    let query = filter.query()?;
+    let mut query = filter.query()?;
+    for what in include {
+        let canonical = runs::INCLUDES
+            .iter()
+            .find(|v| v.eq_ignore_ascii_case(what.trim()))
+            .ok_or_else(|| {
+                anyhow::anyhow!(
+                    "--include `{what}` is not one of {}",
+                    runs::INCLUDES.join(", ")
+                )
+            })?;
+        query.push(("include", (*canonical).to_string()));
+    }
+    if !include.is_empty() && !out.wants_json() {
+        bail!("--include only adds to the JSON: use it with --json or --jq");
+    }
     let fetch = if all { Fetch::All } else { Fetch::Limit(limit) };
     if !all && limit == 0 {
         bail!("--limit must be at least 1");
