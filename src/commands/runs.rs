@@ -12,6 +12,7 @@ use crate::api::runs::{
 use crate::http::WriteOptions;
 use crate::output::{OutputArgs, Table, or_dash, short_time};
 use std::io::Read;
+use std::time::{Duration, Instant};
 
 #[derive(Args, Debug)]
 pub struct RunsArgs {
@@ -131,8 +132,9 @@ Examples:
   2bec runs trigger 7f3c... --wait --json
 
 Check what the scenario accepts and the remaining quota first with
-`2bec runs requests state <scenario>`. --wait polls the request until it is
-done, failed or refused."
+`2bec runs requests state <scenario>`. --wait follows the request until its
+run is over; `--wait --jq .runOutcome` then prints succeeded, failed,
+notObserved or lost."
     )]
     Trigger {
         /// Scenario id
@@ -143,7 +145,7 @@ done, failed or refused."
         /// Free text attached to the request (at most 500 characters)
         #[arg(long, value_name = "TEXT")]
         comment: Option<String>,
-        /// Poll the request until it finishes
+        /// Follow the request until its run is over
         #[arg(long)]
         wait: bool,
         /// Give up waiting after this many seconds
@@ -197,7 +199,7 @@ enum RequestsCommand {
         #[command(flatten)]
         output: OutputArgs,
     },
-    /// Whether a scenario can be triggered now: quota, variables, recent requests
+    /// Whether a scenario can be triggered now: quota, variables, open and recent requests
     State {
         /// Scenario id
         scenario: String,
@@ -453,29 +455,38 @@ async fn trigger(
             eprintln!("warning: {w}");
         }
     }
-    if wait && req.outcome == "accepted" {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(wait_timeout);
-        let mut last_stage = req.stage.clone();
-        loop {
-            if is_final(&req) {
-                break;
-            }
-            if std::time::Instant::now() >= deadline {
+    if wait {
+        let deadline = Instant::now() + Duration::from_secs(wait_timeout);
+        while !req.terminal {
+            let left = deadline.saturating_duration_since(Instant::now());
+            if left.is_zero() {
                 bail!(
                     "still {} after {wait_timeout}s; poll with `2bec runs requests get {}`",
                     req.stage.as_deref().unwrap_or("pending"),
                     req.id
                 );
             }
-            tokio::time::sleep(std::time::Duration::from_secs(5)).await;
-            req = client
-                .get(&format!("v2/run-requests/{}", req.id))
+            let asked = Instant::now();
+            let next: RunRequest = client
+                .get_with(
+                    &format!("v2/run-requests/{}", req.id),
+                    &[(
+                        "wait",
+                        hold_seconds(ctx.timeout, left.as_secs()).to_string(),
+                    )],
+                )
                 .await?
                 .json()?;
-            if !out.wants_json() && req.stage != last_stage {
-                eprintln!("  {}", outcome_line(&req));
-                last_stage = req.stage.clone();
+            let moved = (&next.stage, &next.queue_reason) != (&req.stage, &req.queue_reason);
+            req = next;
+            if req.terminal {
+                break;
             }
+            if moved && !out.wants_json() {
+                eprintln!("  {}", outcome_line(&req));
+            }
+            // The API holds the read; never spin if it answers at once.
+            tokio::time::sleep(MIN_POLL.saturating_sub(asked.elapsed())).await;
         }
     }
     if out.wants_json() {
@@ -483,21 +494,35 @@ async fn trigger(
     }
     if wait {
         println!("Final: {}", outcome_line(&req));
+        if let Some(run) = &req.run {
+            println!("Run:   {} ({})", run.id, duration(run.duration_ms));
+        }
     }
     Ok(())
 }
 
-fn is_final(req: &RunRequest) -> bool {
-    req.outcome != "accepted" || matches!(req.stage.as_deref(), Some("done" | "forbiddenView"))
+/// Shortest time between two reads of a request.
+const MIN_POLL: Duration = Duration::from_secs(1);
+
+/// How long to ask the API to hold a read (`wait`, 60 seconds at most): short
+/// of the HTTP timeout so the answer still arrives, and of the time left.
+fn hold_seconds(http_timeout: u64, left: u64) -> u64 {
+    http_timeout.saturating_sub(5).min(left).clamp(1, 60)
 }
 
+/// `accepted (sleeping, noFreeRobot)`, then `…, run succeeded` once known.
 fn outcome_line(req: &RunRequest) -> String {
     let mut s = req.outcome.clone();
-    if let Some(stage) = &req.stage {
-        s.push_str(&format!(" ({stage})"));
+    match (&req.stage, &req.queue_reason) {
+        (Some(stage), Some(why)) => s.push_str(&format!(" ({stage}, {why})")),
+        (Some(stage), None) => s.push_str(&format!(" ({stage})")),
+        (None, _) => {}
     }
     if let Some(e) = &req.error {
         s.push_str(&format!(": {e}"));
+    }
+    if let Some(run) = &req.run_outcome {
+        s.push_str(&format!(", run {run}"));
     }
     s
 }
@@ -572,7 +597,15 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
             let page =
                 fetch_items::<RunRequest>(&ctx.client()?, "v2/run-requests", &query, fetch).await?;
             output.print(&page.items, "No run requests in this period", || {
-                let mut t = Table::new(["ID", "REQUESTED", "SCENARIO", "OUTCOME", "STAGE", "BY"]);
+                let mut t = Table::new([
+                    "ID",
+                    "REQUESTED",
+                    "SCENARIO",
+                    "OUTCOME",
+                    "STAGE",
+                    "RUN",
+                    "BY",
+                ]);
                 for r in &page.items {
                     t.row([
                         r.id.clone(),
@@ -580,6 +613,7 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
                         r.scenario.name.clone(),
                         r.outcome.clone(),
                         or_dash(r.stage.as_deref()),
+                        or_dash(r.run_outcome.as_deref()),
                         or_dash(r.requested_by.as_deref()),
                     ]);
                 }
@@ -604,6 +638,20 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
                 or_dash(r.requested_by.as_deref())
             );
             println!("Outcome:   {}", outcome_line(&r));
+            if let Some(t) = &r.started_at {
+                println!("Started:   {t}");
+            }
+            if let Some(t) = &r.ended_at {
+                println!("Ended:     {t}");
+            } else if let Some(t) = &r.expected_end_at {
+                println!("Expected:  {t}");
+            }
+            if let Some(run) = &r.run {
+                println!("Run:       {} ({})", run.id, duration(run.duration_ms));
+            }
+            if let Some(t) = &r.withdrawn_at {
+                println!("Withdrawn: {t} by {}", or_dash(r.withdrawn_by.as_deref()));
+            }
             println!("Comment:   {}", or_dash(r.comment.as_deref()));
             for (k, v) in &r.variables {
                 println!("Variable:  {k}={v}");
@@ -656,6 +704,10 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
                     .as_deref()
                     .map_or(String::new(), |t| format!(", next allowed {t}"))
             );
+            println!("Typical run: {}", duration(st.typical_duration_ms));
+            for r in &st.open {
+                println!("Open:        {} {}", r.id, outcome_line(r));
+            }
             if !st.variables.is_empty() {
                 println!();
                 let mut t = Table::new(["VARIABLE", "DEFAULT"]);
@@ -666,13 +718,14 @@ async fn requests(ctx: &Context, cmd: RequestsCommand) -> Result<()> {
             }
             if !st.recent.is_empty() {
                 println!();
-                let mut t = Table::new(["ID", "REQUESTED", "OUTCOME", "STAGE"]);
+                let mut t = Table::new(["ID", "REQUESTED", "OUTCOME", "STAGE", "RUN"]);
                 for r in &st.recent {
                     t.row([
                         r.id.clone(),
                         short_time(&r.requested_at),
                         r.outcome.clone(),
                         or_dash(r.stage.as_deref()),
+                        or_dash(r.run_outcome.as_deref()),
                     ]);
                 }
                 t.print();
@@ -1063,6 +1116,9 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
     println!("Tags:        {}", or_dash(Some(&run.tags.join(", "))));
     println!("Artifacts:   {}", or_dash(Some(&run.artifacts.join(", "))));
     println!("Comments:    {}", run.comment_count);
+    if let Some(request) = &run.request_id {
+        println!("Request:     {request}");
+    }
     if let Some(reason) = &run.not_observed_reason {
         println!("Not observed: {reason}");
     }
@@ -1138,6 +1194,14 @@ pub fn ensure_guid(what: &str, value: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_held_read_stays_under_the_http_timeout_and_the_time_left() {
+        assert_eq!(hold_seconds(30, 600), 25);
+        assert_eq!(hold_seconds(120, 600), 60);
+        assert_eq!(hold_seconds(30, 7), 7);
+        assert_eq!(hold_seconds(3, 600), 1);
+    }
 
     const G: &str = "7f3c1a2b-0000-4000-8000-000000000000";
 

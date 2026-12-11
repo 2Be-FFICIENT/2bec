@@ -12,7 +12,7 @@ Listing, inspecting, triggering and annotating scenario runs.
 2bec runs comments list|get|add|edit|delete <run> …  # add/edit/delete need runs:write
 2bec runs tag <run> <tag-id>… / 2bec runs untag <run> <tag-id>
 2bec runs trigger <scenario> --var USER=bob --wait   # needs runs:request
-2bec runs requests state <scenario>                  # quota, variables, recent requests
+2bec runs requests state <scenario>                  # quota, variables, open and recent requests
 2bec runs requests list --period last30d / get <id>
 ```
 

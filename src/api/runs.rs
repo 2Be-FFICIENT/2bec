@@ -57,6 +57,9 @@ pub struct RunListItem {
     #[serde(default)]
     pub tags: Vec<String>,
     pub not_observed_reason: Option<String>,
+    /// The run request the run came from; null for a scheduled run.
+    #[serde(default)]
+    pub request_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -113,6 +116,9 @@ pub struct Run {
     pub artifacts: Vec<String>,
     #[serde(default)]
     pub comment_count: i64,
+    /// The run request the run came from; null for a scheduled run.
+    #[serde(default)]
+    pub request_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -218,7 +224,18 @@ pub struct RunTags {
     pub tags: Vec<RunTag>,
 }
 
-/// A run request (immediate run) as listed, created or polled.
+/// The run a finished request produced, to read with `GET /v2/runs/{id}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestRun {
+    pub id: String,
+    /// `succeeded`, `failed` or `notObserved`.
+    pub outcome: String,
+    pub duration_ms: Option<i64>,
+}
+
+/// A run request (immediate run) as listed, created or polled, with the life
+/// of its run.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunRequest {
@@ -229,12 +246,36 @@ pub struct RunRequest {
     #[serde(default)]
     pub variables: BTreeMap<String, String>,
     pub comment: Option<String>,
-    /// `accepted`, `refused` or `failed`.
+    /// `accepted`, `refused`, `failed` or `withdrawn`.
     pub outcome: String,
     pub error: Option<String>,
     /// `sleeping`, `alreadyRunning`, `waitingForTarget`, `running`,
     /// `forbiddenView`, `done`, `unknown` or null.
     pub stage: Option<String>,
+    #[serde(default)]
+    pub stage_at: Option<String>,
+    /// Why the run waits: `scheduledRunInProgress`, `calendarClosed`,
+    /// `halted`, `systemFailDelay`, `noFreeRobot` or `preparing`.
+    #[serde(default)]
+    pub queue_reason: Option<String>,
+    #[serde(default)]
+    pub started_at: Option<String>,
+    #[serde(default)]
+    pub ended_at: Option<String>,
+    #[serde(default)]
+    pub expected_end_at: Option<String>,
+    /// True once nothing more will change.
+    #[serde(default)]
+    pub terminal: bool,
+    /// `succeeded`, `failed`, `notObserved` or `lost`; null while open.
+    #[serde(default)]
+    pub run_outcome: Option<String>,
+    #[serde(default)]
+    pub run: Option<RequestRun>,
+    #[serde(default)]
+    pub withdrawn_at: Option<String>,
+    #[serde(default)]
+    pub withdrawn_by: Option<String>,
     #[serde(default)]
     pub warnings: Vec<String>,
 }
@@ -274,6 +315,12 @@ pub struct RunRequestState {
     #[serde(default)]
     pub variables: Vec<RequestVariable>,
     pub quota: RequestQuota,
+    /// Median duration of the last successful runs; null when there is none.
+    #[serde(default)]
+    pub typical_duration_ms: Option<i64>,
+    /// The requests still open (one at most), oldest first.
+    #[serde(default)]
+    pub open: Vec<RunRequest>,
     #[serde(default)]
     pub recent: Vec<RunRequest>,
 }
@@ -318,6 +365,37 @@ mod tests {
         assert_eq!(r.steps.len(), 1);
         assert!(r.failure.is_none());
         assert_eq!(r.artifacts, ["video"]);
+    }
+
+    #[test]
+    fn run_request_carries_the_life_of_its_run() {
+        let json = r#"{"id":"q1","scenario":{"id":"s1","name":"Login","kind":"transaction"},
+            "requestedAt":"2026-10-11T08:00:00Z","requestedBy":"ci","variables":{},"comment":null,
+            "outcome":"accepted","error":null,"stage":"done","stageAt":"2026-10-11T08:01:00Z",
+            "queueReason":null,"startedAt":"2026-10-11T08:00:30Z","endedAt":"2026-10-11T08:01:00Z",
+            "expectedEndAt":null,"terminal":true,"runOutcome":"succeeded",
+            "run":{"id":"r1","outcome":"succeeded","durationMs":30000},
+            "withdrawnAt":null,"withdrawnBy":null,"warnings":[]}"#;
+        let r: RunRequest = serde_json::from_str(json).unwrap();
+        assert!(r.terminal);
+        assert_eq!(r.run_outcome.as_deref(), Some("succeeded"));
+        assert_eq!(r.run.as_ref().unwrap().duration_ms, Some(30000));
+        let back: serde_json::Value = serde_json::to_value(&r).unwrap();
+        assert_eq!(
+            back,
+            serde_json::from_str::<serde_json::Value>(json).unwrap()
+        );
+    }
+
+    #[test]
+    fn run_request_without_the_lifecycle_fields_still_parses() {
+        let json = r#"{"id":"q1","scenario":{"id":"s1","name":"Login","kind":"transaction"},
+            "requestedAt":"2026-10-11T08:00:00Z","requestedBy":null,"comment":null,
+            "outcome":"accepted","error":null,"stage":"sleeping"}"#;
+        let r: RunRequest = serde_json::from_str(json).unwrap();
+        assert!(!r.terminal);
+        assert_eq!(r.run, None);
+        assert_eq!(r.queue_reason, None);
     }
 
     #[test]

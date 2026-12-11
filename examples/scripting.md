@@ -60,13 +60,15 @@ export TWOBEC_TOKEN="$TWOBEC_TOKEN"     # a CI secret, e.g. 2bef_live_…
 ## Gate a deployment on a run
 
 Trigger the smoke scenario after a deploy, wait for the run and fail the
-pipeline when the platform reports a failure:
+pipeline unless it succeeded:
 
 ```sh
-2bec runs trigger "$SCENARIO" --var BUILD="$CI_COMMIT_SHA" --wait
-failed=$(2bec runs list --scenario "$SCENARIO" --status failed --period today --jq 'length')
-[ "$failed" -eq 0 ] || { echo "$failed failed run(s) today"; exit 1; }
+outcome=$(2bec runs trigger "$SCENARIO" --var BUILD="$CI_COMMIT_SHA" --wait --jq '.runOutcome')
+[ "$outcome" = succeeded ] || { echo "smoke run: $outcome"; exit 1; }
 ```
+
+`--wait` follows the request until its run is over; `.run.id` is the run to
+read with `2bec runs get`.
 
 `trigger` needs `runs:request`; a retried trigger never starts two runs.
 

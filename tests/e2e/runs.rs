@@ -354,14 +354,28 @@ async fn comment_add_is_idempotent_and_edit_sends_if_match() {
         .stderr(predicate::str::contains("empty"));
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn trigger_waits_until_the_request_is_done() {
-    let server = MockServer::start().await;
-    let request = |stage: &str| {
-        serde_json::json!({"id": REQUEST, "scenario": scenario(), "requestedAt": "2026-10-11T10:00:00+02:00",
-            "requestedBy": "ci", "variables": {"USER": "bob"}, "comment": "smoke", "outcome": "accepted",
-            "error": null, "stage": stage, "warnings": []})
-    };
+/// A run request at a point of its life: queued, running, or over with its run.
+fn request(stage: &str) -> serde_json::Value {
+    let over = stage == "done";
+    serde_json::json!({
+        "id": REQUEST, "scenario": scenario(), "requestedAt": "2026-10-11T10:00:00+02:00",
+        "requestedBy": "ci", "variables": {"USER": "bob"}, "comment": "smoke",
+        "outcome": "accepted", "error": null, "stage": stage,
+        "stageAt": "2026-10-11T10:00:05+02:00",
+        "queueReason": if stage == "sleeping" { Some("noFreeRobot") } else { None },
+        "startedAt": if stage == "sleeping" { None } else { Some("2026-10-11T10:00:05+02:00") },
+        "endedAt": if over { Some("2026-10-11T10:00:35+02:00") } else { None },
+        "expectedEndAt": if over { None } else { Some("2026-10-11T10:00:40+02:00") },
+        "terminal": over,
+        "runOutcome": if over { Some("succeeded") } else { None },
+        "run": if over {
+            serde_json::json!({"id": RUN, "outcome": "succeeded", "durationMs": 30000})
+        } else { serde_json::Value::Null },
+        "withdrawnAt": null, "withdrawnBy": null, "warnings": []
+    })
+}
+
+async fn mount_trigger(server: &MockServer) {
     Mock::given(method("POST"))
         .and(path(format!("/v2/scenarios/{SCENARIO}/run-requests")))
         .and(header_exists("Idempotency-Key"))
@@ -369,6 +383,68 @@ async fn trigger_waits_until_the_request_is_done() {
             serde_json::json!({"variables": {"USER": "bob"}, "comment": "smoke"}),
         ))
         .respond_with(ResponseTemplate::new(201).set_body_json(request("sleeping")))
+        .expect(1)
+        .mount(server)
+        .await;
+}
+
+const TRIGGER: [&str; 8] = [
+    "runs",
+    "trigger",
+    SCENARIO,
+    "--var",
+    "USER=bob",
+    "--comment",
+    "smoke",
+    "--wait",
+];
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trigger_waits_until_the_request_is_terminal() {
+    let server = MockServer::start().await;
+    mount_trigger(&server).await;
+    // The read is held by the API: 25 seconds under the default 30 second timeout.
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .and(query_param("wait", "25"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(request("done")))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(TRIGGER)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Requested run"))
+        .stdout(predicate::str::contains("accepted (sleeping, noFreeRobot)"))
+        .stdout(predicate::str::contains(
+            "Final: accepted (done), run succeeded",
+        ))
+        .stdout(predicate::str::contains(format!("Run:   {RUN} (30.0s)")));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trigger_follows_a_request_that_is_done_but_not_yet_terminal() {
+    let server = MockServer::start().await;
+    mount_trigger(&server).await;
+    // `done` without `terminal`: the run ended, its result is not known yet.
+    let mut pending = request("done");
+    pending["terminal"] = false.into();
+    pending["runOutcome"] = serde_json::Value::Null;
+    pending["run"] = serde_json::Value::Null;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(request("running")))
+        .up_to_n_times(1)
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(pending))
+        .up_to_n_times(1)
         .expect(1)
         .mount(&server)
         .await;
@@ -381,21 +457,210 @@ async fn trigger_waits_until_the_request_is_done() {
     let dir = TempDir::new().unwrap();
 
     cmd(&server, &dir)
+        .args(TRIGGER)
+        .assert()
+        .success()
+        .stderr(predicate::str::contains("accepted (running)"))
+        .stderr(predicate::str::contains("accepted (done)"))
+        .stdout(predicate::str::contains(
+            "Final: accepted (done), run succeeded",
+        ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trigger_wait_json_keeps_the_run_outcome() {
+    let server = MockServer::start().await;
+    mount_trigger(&server).await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(request("done")))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    let out = cmd(&server, &dir)
+        .args(TRIGGER)
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    let json: serde_json::Value = serde_json::from_slice(&out).unwrap();
+    assert_eq!(json, request("done"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trigger_wait_gives_up_at_the_deadline() {
+    let server = MockServer::start().await;
+    mount_trigger(&server).await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .and(query_param("wait", "1"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(request("running")))
+        .expect(1..)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(TRIGGER)
+        .args(["--wait-timeout", "1"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("still running after 1s"))
+        .stderr(predicate::str::contains(format!(
+            "2bec runs requests get {REQUEST}"
+        )));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn trigger_does_not_wait_on_a_refused_request() {
+    let server = MockServer::start().await;
+    let mut refused = request("sleeping");
+    refused["outcome"] = "refused".into();
+    refused["stage"] = serde_json::Value::Null;
+    refused["queueReason"] = serde_json::Value::Null;
+    refused["error"] = "a run is already queued".into();
+    refused["terminal"] = true.into();
+    Mock::given(method("POST"))
+        .and(path(format!("/v2/scenarios/{SCENARIO}/run-requests")))
+        .respond_with(ResponseTemplate::new(201).set_body_json(refused))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(500))
+        .expect(0)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(TRIGGER)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Final: refused: a run is already queued",
+        ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_get_shows_the_run_it_produced() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/run-requests/{REQUEST}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(request("done")))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "get", REQUEST])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Outcome:   accepted (done), run succeeded",
+        ))
+        .stdout(predicate::str::contains(
+            "Ended:     2026-10-11T10:00:35+02:00",
+        ))
+        .stdout(predicate::str::contains(format!(
+            "Run:       {RUN} (30.0s)"
+        )));
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "get", REQUEST, "--jq", ".run.id"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(RUN));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_list_has_a_run_column() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/run-requests"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "items": [request("done"), request("sleeping")], "nextCursor": null
+        })))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("accepted\tdone\tsucceeded\tci"))
+        .stdout(predicate::str::contains("accepted\tsleeping\t-\tci"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn requests_state_shows_the_open_request_and_typical_duration() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/scenarios/{SCENARIO}/run-requests")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "scenario": scenario(), "active": true, "jobActive": true, "schedulable": false,
+            "notSchedulableReason": "pending", "paused": false, "pausedSince": null,
+            "inOffPeriod": false, "offPeriodEnd": null, "variables": [],
+            "quota": {"limit": 5, "windowMinutes": 60, "minIntervalMinutes": 2,
+                      "usedInWindow": 1, "remaining": 4, "allowed": true, "nextAllowedAt": null},
+            "typicalDurationMs": 32000,
+            "open": [request("sleeping")],
+            "recent": [request("sleeping")]
+        })))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "requests", "state", SCENARIO])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Typical run: 32.0s"))
+        .stdout(predicate::str::contains(format!(
+            "Open:        {REQUEST} accepted (sleeping, noFreeRobot)"
+        )));
+
+    cmd(&server, &dir)
         .args([
             "runs",
-            "trigger",
+            "requests",
+            "state",
             SCENARIO,
-            "--var",
-            "USER=bob",
-            "--comment",
-            "smoke",
-            "--wait",
+            "--jq",
+            ".open | length",
         ])
         .assert()
         .success()
-        .stdout(predicate::str::contains("Requested run"))
-        .stdout(predicate::str::contains("accepted (sleeping)"))
-        .stdout(predicate::str::contains("Final: accepted (done)"));
+        .stdout(predicate::function(|s: &str| s.trim_end() == "1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn get_names_the_request_a_run_came_from() {
+    let server = MockServer::start().await;
+    let mut run = run_item(RUN, "ok");
+    run["endedAt"] = serde_json::Value::Null;
+    run["steps"] = serde_json::json!([]);
+    run["failure"] = serde_json::Value::Null;
+    run["artifacts"] = serde_json::json!([]);
+    run["commentCount"] = 0.into();
+    run["requestId"] = REQUEST.into();
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/runs/{RUN}")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(run))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["runs", "get", RUN])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(format!("Request:     {REQUEST}")));
 }
 
 #[tokio::test(flavor = "multi_thread")]
