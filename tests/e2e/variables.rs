@@ -79,10 +79,10 @@ async fn list_sends_filters_and_hides_secret_values() {
         .assert()
         .success()
         .stdout(predicate::str::starts_with(
-            "ID\tNAME\tKIND\tVALUE\tVERSIONS\tUPDATED\tCOMMENT\n",
+            "ID\tNAME\tKIND\tVALUE\tVERSIONS\tUPDATED\tCOMMENT\tUSED BY\n",
         ))
         .stdout(predicate::str::contains(format!(
-            "{SECRET}\tAPI_TOKEN\tsecret\t(secret)\t2\t2026-10-01 10:00\tOutgoing mail\n"
+            "{SECRET}\tAPI_TOKEN\tsecret\t(secret)\t2\t2026-10-01 10:00\tOutgoing mail\talert hooks\n"
         )));
     cmd(&server, &dir)
         .args(["variables", "list"])
@@ -91,6 +91,72 @@ async fn list_sends_filters_and_hides_secret_values() {
         .stdout(predicate::str::contains(format!(
             "{VAR}\tSMTP_HOST\tplain\tsmtp.example.com\t"
         )));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn set_chooses_what_reads_the_variable() {
+    let server = MockServer::start().await;
+    let mut answer = variable(VAR, "LOGIN", false);
+    answer["readByScripts"] = true.into();
+    answer["readByAlertHooks"] = false.into();
+    Mock::given(method("PUT"))
+        .and(path("/v2/variables/LOGIN"))
+        .and(body_json(serde_json::json!({
+            "value": "bob", "readByScripts": true, "readByAlertHooks": false
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(answer.clone()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    // A reader flag alone is a change: nothing else is sent.
+    Mock::given(method("PUT"))
+        .and(path("/v2/variables/LOGIN"))
+        .and(body_json(serde_json::json!({"readByAlertHooks": false})))
+        .respond_with(ResponseTemplate::new(200).set_body_json(answer.clone()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/v2/variables"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "items": [answer], "next": null, "total": 1
+        })))
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args([
+            "variables",
+            "set",
+            "LOGIN",
+            "bob",
+            "--scripts",
+            "true",
+            "--alert-hooks",
+            "false",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Used by:   scripts\n"));
+    cmd(&server, &dir)
+        .args([
+            "variables",
+            "set",
+            "LOGIN",
+            "--alert-hooks",
+            "false",
+            "--json",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"readByScripts\":true"))
+        .stdout(predicate::str::contains("\"readByAlertHooks\":false"));
+    cmd(&server, &dir)
+        .args(["variables", "list"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\tOutgoing mail\tscripts\n"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -116,6 +182,7 @@ async fn get_prints_history_readers_and_etag() {
             "Name:      SMTP_HOST (env P3_SMTP_HOST)\n",
         ))
         .stdout(predicate::str::contains("Value:     smtp.example.com\n"))
+        .stdout(predicate::str::contains("Used by:   alert hooks\n"))
         .stdout(predicate::str::contains(
             "Updated:   2026-10-01 10:00 by alice\n",
         ))

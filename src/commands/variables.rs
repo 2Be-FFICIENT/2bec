@@ -1,5 +1,5 @@
 //! `2bec variables`: the space's runtime variables, the named values the
-//! alert hooks receive as environment variables.
+//! alert hooks receive as environment variables and the scripts read.
 
 use anyhow::{Result, bail};
 use clap::{Args, Subcommand};
@@ -48,7 +48,7 @@ Examples:
         #[command(flatten)]
         output: OutputArgs,
     },
-    /// Create a variable or change its value or comment
+    /// Create a variable or change its value, comment or what reads it
     #[command(after_help = "\
 Examples:
   2bec variables set SMTP_HOST smtp.example.com --comment \"Outgoing mail\"
@@ -56,12 +56,17 @@ Examples:
   2bec variables set API_TOKEN @token.txt --secret
   2bec variables set SMTP_HOST --comment \"\"                 # clears the comment, keeps the value
   2bec variables set SMTP_HOST mail.example.com --if-match '\"v3\"'
+  2bec variables set LOGIN bob --scripts true --alert-hooks false   # for the scripts only
 
 The name holds letters, digits and underscores (128 at most) and is unique
 in the space whatever its case. A value is required to create; omitted on a
 change, the stored one stays. --secret is fixed at the creation (409
 variable-kind-fixed later). Every new value is one more version of the
-history. 422 refused when secrets cannot be written at the moment.")]
+history. 422 refused when secrets cannot be written at the moment.
+
+--scripts lets the space's scripts read the variable as @@NAME@@ (off at the
+creation); --alert-hooks feeds it to the alert hooks as an environment
+variable (on at the creation). Omitted, each keeps what is stored.")]
     Set {
         /// Variable name
         name: String,
@@ -73,6 +78,12 @@ history. 422 refused when secrets cannot be written at the moment.")]
         /// Comment; an empty value clears it
         #[arg(long, value_name = "TEXT")]
         comment: Option<String>,
+        /// Whether the scripts read it as @@NAME@@ (true or false)
+        #[arg(long, value_name = "BOOL")]
+        scripts: Option<bool>,
+        /// Whether the alert hooks receive it (true or false)
+        #[arg(long, value_name = "BOOL")]
+        alert_hooks: Option<bool>,
         /// Only change if the variable still has this ETag (from `variables get`)
         #[arg(long, value_name = "ETAG")]
         if_match: Option<String>,
@@ -115,11 +126,15 @@ pub async fn run(ctx: &Context, args: VariablesArgs) -> Result<()> {
             value,
             secret,
             comment,
+            scripts,
+            alert_hooks,
             if_match,
             output,
         } => {
             let name = checked_name(&name)?;
-            let body = write_body(value.as_deref(), secret, comment)?;
+            let mut body = write_body(value.as_deref(), secret, comment, scripts.or(alert_hooks))?;
+            body.read_by_scripts = scripts;
+            body.read_by_alert_hooks = alert_hooks;
             set(ctx, &name, &body, if_match, output).await
         }
         VariablesCommand::Delete {
@@ -143,7 +158,14 @@ fn checked_name(name: &str) -> Result<String> {
 
 /// The write body from the arguments, the value read from stdin or a file
 /// when asked, checked like the API does.
-fn write_body(value: Option<&str>, secret: bool, comment: Option<String>) -> Result<VariableWrite> {
+///
+/// `readers` is whether a reader flag was given: it is a change of its own.
+fn write_body(
+    value: Option<&str>,
+    secret: bool,
+    comment: Option<String>,
+    readers: Option<bool>,
+) -> Result<VariableWrite> {
     let value = match value {
         Some(v) => {
             let v = read_text(v)?;
@@ -164,13 +186,14 @@ fn write_body(value: Option<&str>, secret: bool, comment: Option<String>) -> Res
         }
         None => None,
     };
-    if value.is_none() && comment.is_none() {
-        bail!("nothing to write: give a value, --comment or both");
+    if value.is_none() && comment.is_none() && readers.is_none() {
+        bail!("nothing to write: give a value, --comment, --scripts or --alert-hooks");
     }
     Ok(VariableWrite {
         secret: if secret { Some(true) } else { None },
         value,
         comment,
+        ..VariableWrite::default()
     })
 }
 
@@ -199,7 +222,7 @@ async fn list(
         .json()?;
     out.print(&page.items, "No variable", || {
         let mut t = Table::new([
-            "ID", "NAME", "KIND", "VALUE", "VERSIONS", "UPDATED", "COMMENT",
+            "ID", "NAME", "KIND", "VALUE", "VERSIONS", "UPDATED", "COMMENT", "USED BY",
         ]);
         for v in &page.items {
             t.row([
@@ -210,6 +233,7 @@ async fn list(
                 v.versions.to_string(),
                 v.updated_at.as_deref().map_or("-".to_string(), short_time),
                 or_dash(v.comment.as_deref()),
+                used_by(v, ","),
             ]);
         }
         t
@@ -276,6 +300,7 @@ fn print_variable(v: &Variable, etag: Option<&str>, out: &OutputArgs) -> Result<
     println!("Kind:      {}", kind(v.secret));
     println!("Value:     {}", value_cell(v));
     println!("Comment:   {}", or_dash(v.comment.as_deref()));
+    println!("Used by:   {}", used_by(v, ", "));
     println!("Created:   {}", short_time(&v.created_at));
     println!(
         "Updated:   {}{}",
@@ -333,6 +358,18 @@ fn print_variable(v: &Variable, etag: Option<&str>, out: &OutputArgs) -> Result<
     Ok(())
 }
 
+/// What the variable is fed to: `scripts`, `alert hooks`, both or a dash.
+fn used_by(v: &Variable, sep: &str) -> String {
+    let mut parts = Vec::new();
+    if v.read_by_scripts {
+        parts.push("scripts");
+    }
+    if v.read_by_alert_hooks {
+        parts.push("alert hooks");
+    }
+    or_dash(Some(&parts.join(sep)))
+}
+
 fn kind(secret: bool) -> &'static str {
     if secret { "secret" } else { "plain" }
 }
@@ -358,23 +395,24 @@ mod tests {
 
     #[test]
     fn body_from_arguments() {
-        let b = write_body(Some("v"), true, Some(" note ".into())).unwrap();
+        let b = write_body(Some("v"), true, Some(" note ".into()), None).unwrap();
         assert_eq!(
             serde_json::to_value(&b).unwrap(),
             serde_json::json!({"secret": true, "value": "v", "comment": "note"})
         );
-        let b = write_body(None, false, Some(String::new())).unwrap();
+        let b = write_body(None, false, Some(String::new()), None).unwrap();
         assert_eq!(
             serde_json::to_value(&b).unwrap(),
             serde_json::json!({"comment": null})
         );
-        let b = write_body(Some("v"), false, None).unwrap();
+        let b = write_body(Some("v"), false, None, None).unwrap();
         assert_eq!(
             serde_json::to_value(&b).unwrap(),
             serde_json::json!({"value": "v"})
         );
-        assert!(write_body(None, false, None).is_err());
-        assert!(write_body(Some("  "), false, None).is_err());
-        assert!(write_body(None, false, Some("c".repeat(1001))).is_err());
+        assert!(write_body(None, false, None, None).is_err());
+        assert!(write_body(None, false, None, Some(false)).is_ok());
+        assert!(write_body(Some("  "), false, None, None).is_err());
+        assert!(write_body(None, false, Some("c".repeat(1001)), None).is_err());
     }
 }

@@ -10,6 +10,7 @@ Runtime variables, tags and badges, users and access profiles, the audit history
 2bec variables set SMTP_HOST smtp.example.com --comment "Outgoing mail"
 2bec variables set API_TOKEN - --secret < token.txt  # value from stdin; @file works too
 2bec variables set SMTP_HOST --comment ""            # clears the comment, keeps the value
+2bec variables set LOGIN bob --scripts true --alert-hooks false   # read by the scripts as @@LOGIN@@ only
 2bec variables delete OLD_TOKEN --force              # alias rm; --force when a hook reads it
 ```
 
