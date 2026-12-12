@@ -10,6 +10,7 @@ Saved reports, scheduled e-mails and webhooks subscriptions.
 2bec reports data <report> --window week --date 2026-10-05   # grouped: month|week|day
 2bec reports data <report> --period last30d --stat p50       # comparative: period + stat
 2bec reports pdf <report> --lang en --planning plannedInterruption -o report.pdf
+2bec reports csv <report> --period lastMonth -o report.csv   # the figures, as the page exports them
 2bec reports create @definition.json                 # JSON body; needs reports:write
 2bec reports edit <report> '{"name": "SLA"}' --if-match <etag>
 2bec reports delete <report> [--purge]               # alias rm; grouped reports archive unless --purge
