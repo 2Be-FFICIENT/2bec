@@ -15,6 +15,7 @@ Saved reports, scheduled e-mails and webhooks subscriptions.
 2bec reports delete <report> [--purge]               # alias rm; grouped reports archive unless --purge
 2bec reports schedules list / get <schedule>
 2bec reports schedules create --type availability-dashboard --scenario <id>… --frequency weekly --to ops@example.com
+2bec reports schedules create --type social-dashboard --scenario <id> --frequency weekly --send-weekday 6 --to brand@example.com
 2bec reports schedules edit <schedule> --enabled false --if-match <etag>
 2bec reports schedules delete / send <schedule>      # send mails the report now, for real
 2bec reports deliveries --period lastMonth --status failed

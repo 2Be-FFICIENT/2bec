@@ -258,14 +258,23 @@ Examples:
   2bec reports schedules create --type scenario-synthesis --scenario 7f3c... --frequency weekly --to ops@example.com
   2bec reports schedules create --type availability-dashboard --scenario 7f3c... --scenario 9a1d... \\
       --frequency monthly --to sla@example.com --cc boss@example.com --locale fr --planning plannedInterruption
-  2bec reports schedules create --type comparative --report 1a2b... --frequency daily --to ops@example.com
+  2bec reports schedules create --type comparative --report 1a2b... --frequency daily --to ops@example.com \\
+      --only-with-days-to-explain true
+  2bec reports schedules create --type social-dashboard --scenario 5e6f... --frequency weekly --send-weekday 6 \\
+      --to brand@example.com --ratings false
+  2bec reports schedules create --type grouped-availability --report 3c4d... --frequency monthToDate --to sla@example.com
 
 Types: scenario-synthesis (one scenario), availability-dashboard (1 to 100),
 response-times (1 to 15, --stat p85|p50|mean|max), voice-quality (1 to 20),
-grouped-availability or comparative (--report, --stat p85|p50|mean for a
-comparative one). Each mail covers the last complete period. 1 to 20
+social-dashboard (1 to 30 social monitoring scenarios), grouped-availability
+or comparative (--report, --stat p85|p50|mean for a comparative one). 1 to 20
 recipients in all. The key is the schedule's creator: revoking it stops the
-schedule.")]
+schedule.
+
+Each mail covers the last complete period. A weekly one sent on another day
+than Monday (--send-weekday, 1 Monday to 7 Sunday) covers its week so far:
+6 sends Monday to Friday on Saturday. monthToDate, for a grouped-availability
+report only, sends every Monday the month in progress.")]
     Create {
         /// Report type
         #[arg(long = "type", value_name = "TYPE")]
@@ -279,9 +288,18 @@ schedule.")]
         /// Statistic: p85, p50, mean or max
         #[arg(long, value_name = "STAT")]
         stat: Option<String>,
-        /// Cadence: daily, weekly or monthly
+        /// Cadence: daily, weekly, monthly or monthToDate
         #[arg(long, value_name = "CADENCE")]
         frequency: String,
+        /// Day a weekly mail is sent on, 1 = Monday to 7 = Sunday [default: 1]
+        #[arg(long, value_name = "N")]
+        send_weekday: Option<u8>,
+        /// social-dashboard: include the store ratings (true or false) [default: true]
+        #[arg(long, value_name = "BOOL")]
+        ratings: Option<bool>,
+        /// comparative: only send when the period holds a day to explain (true or false) [default: false]
+        #[arg(long, value_name = "BOOL")]
+        only_with_days_to_explain: Option<bool>,
         /// Language of the mail and PDF: en or fr [default: en]
         #[arg(long, value_name = "LANG")]
         locale: Option<String>,
@@ -307,7 +325,8 @@ Examples:
   2bec reports schedules edit 7f3c... --to a@example.com --to b@example.com --if-match <etag>
 
 Lists (--scenario, --to, --cc, --planning) replace the whole list; --cc \"\"
-or --planning \"\" clears one. The type and the creator are fixed.")]
+or --planning \"\" clears one. The type and the creator are fixed. Changing
+--frequency without --send-weekday puts a weekly schedule back on Monday.")]
     Edit {
         /// Schedule id
         id: String,
@@ -320,9 +339,18 @@ or --planning \"\" clears one. The type and the creator are fixed.")]
         /// New statistic
         #[arg(long, value_name = "STAT")]
         stat: Option<String>,
-        /// New cadence: daily, weekly or monthly
+        /// New cadence: daily, weekly, monthly or monthToDate
         #[arg(long, value_name = "CADENCE")]
         frequency: Option<String>,
+        /// New day a weekly mail is sent on, 1 = Monday to 7 = Sunday
+        #[arg(long, value_name = "N")]
+        send_weekday: Option<u8>,
+        /// social-dashboard: include the store ratings (true or false)
+        #[arg(long, value_name = "BOOL")]
+        ratings: Option<bool>,
+        /// comparative: only send when the period holds a day to explain (true or false)
+        #[arg(long, value_name = "BOOL")]
+        only_with_days_to_explain: Option<bool>,
         /// New language: en or fr
         #[arg(long, value_name = "LANG")]
         locale: Option<String>,
@@ -822,6 +850,9 @@ async fn schedules(ctx: &Context, cmd: SchedulesCommand) -> Result<()> {
             report,
             stat,
             frequency,
+            send_weekday,
+            ratings,
+            only_with_days_to_explain,
             locale,
             to,
             cc,
@@ -846,7 +877,11 @@ async fn schedules(ctx: &Context, cmd: SchedulesCommand) -> Result<()> {
                 to: check_addresses("--to", &to)?,
                 cc: check_addresses("--cc", &cc)?,
                 planning_kinds: check_planning(&planning)?,
+                ratings,
+                only_with_days_to_explain,
+                send_weekday: send_weekday.map(check_weekday).transpose()?,
             };
+            check_schedule_options(&body)?;
             if body.to.is_empty() {
                 bail!("at least one --to address is required");
             }
@@ -869,6 +904,9 @@ async fn schedules(ctx: &Context, cmd: SchedulesCommand) -> Result<()> {
             report,
             stat,
             frequency,
+            send_weekday,
+            ratings,
+            only_with_days_to_explain,
             locale,
             enabled,
             to,
@@ -900,6 +938,15 @@ async fn schedules(ctx: &Context, cmd: SchedulesCommand) -> Result<()> {
                     "frequency".into(),
                     canonical("--frequency", &f, &reports::FREQUENCIES)?.into(),
                 );
+            }
+            if let Some(d) = send_weekday {
+                patch.insert("sendWeekday".into(), check_weekday(d)?.into());
+            }
+            if let Some(r) = ratings {
+                patch.insert("ratings".into(), r.into());
+            }
+            if let Some(o) = only_with_days_to_explain {
+                patch.insert("onlyWithDaysToExplain".into(), o.into());
             }
             if let Some(l) = locale {
                 patch.insert(
@@ -988,6 +1035,47 @@ fn subject(s: &Schedule) -> String {
     }
 }
 
+/// An ISO weekday, 1 (Monday) to 7 (Sunday).
+fn check_weekday(day: u8) -> Result<u8> {
+    if !(1..=7).contains(&day) {
+        bail!("--send-weekday must be 1 (Monday) to 7 (Sunday)");
+    }
+    Ok(day)
+}
+
+fn weekday(day: u8) -> &'static str {
+    const NAMES: [&str; 7] = [
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+        "Sunday",
+    ];
+    NAMES
+        .get(usize::from(day).wrapping_sub(1))
+        .copied()
+        .unwrap_or("?")
+}
+
+/// Refuse, as the API does, an option given to a schedule it does not belong to.
+fn check_schedule_options(body: &ScheduleWrite) -> Result<()> {
+    if body.ratings.is_some() && body.report_type != "social-dashboard" {
+        bail!("--ratings belongs to the social-dashboard schedules");
+    }
+    if body.only_with_days_to_explain.is_some() && body.report_type != "comparative" {
+        bail!("--only-with-days-to-explain belongs to the comparative schedules");
+    }
+    if body.send_weekday.is_some() && body.frequency != "weekly" {
+        bail!("--send-weekday belongs to the weekly schedules");
+    }
+    if body.frequency == "monthToDate" && body.report_type != "grouped-availability" {
+        bail!("--frequency monthToDate belongs to the grouped-availability schedules");
+    }
+    Ok(())
+}
+
 fn print_schedule(s: &Schedule, etag: Option<&str>, out: &OutputArgs) -> Result<()> {
     if out.wants_json() {
         let mut v = serde_json::to_value(s)?;
@@ -1022,10 +1110,25 @@ fn print_schedule(s: &Schedule, etag: Option<&str>, out: &OutputArgs) -> Result<
         );
     }
     println!(
-        "Frequency:    {} ({})",
+        "Frequency:    {}{} ({})",
         s.frequency,
+        s.send_weekday
+            .map_or(String::new(), |d| format!(" on {}", weekday(d))),
         if s.enabled { "enabled" } else { "paused" }
     );
+    if let Some(r) = s.ratings {
+        println!("Ratings:      {}", if r { "included" } else { "left out" });
+    }
+    if let Some(o) = s.only_with_days_to_explain {
+        println!(
+            "Sent:         {}",
+            if o {
+                "only when the period holds a day to explain"
+            } else {
+                "every period"
+            }
+        );
+    }
     println!("Locale:       {}", s.locale);
     println!("To:           {}", s.to.join(", "));
     println!(
@@ -1269,6 +1372,9 @@ mod tests {
             cc: vec![],
             last_sent_at: None,
             planning_kinds: None,
+            ratings: None,
+            only_with_days_to_explain: None,
+            send_weekday: None,
         };
         assert_eq!(subject(&s), "Login +1");
         s.report_name = Some("Monthly".into());

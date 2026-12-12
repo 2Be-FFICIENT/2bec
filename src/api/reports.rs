@@ -28,17 +28,19 @@ pub const LANGS: [&str; 2] = ["fr", "en"];
 pub const PLANNING_KINDS: [&str; 3] = ["monitoringEvent", "plannedInterruption", "scriptVersion"];
 
 /// Report types a schedule mails.
-pub const REPORT_TYPES: [&str; 6] = [
+pub const REPORT_TYPES: [&str; 7] = [
     "scenario-synthesis",
     "availability-dashboard",
     "response-times",
     "voice-quality",
+    "social-dashboard",
     "grouped-availability",
     "comparative",
 ];
 
-/// Cadences of a schedule.
-pub const FREQUENCIES: [&str; 3] = ["daily", "weekly", "monthly"];
+/// Cadences of a schedule. `monthToDate` is a grouped-availability report's
+/// month in progress, sent every Monday.
+pub const FREQUENCIES: [&str; 4] = ["daily", "weekly", "monthly", "monthToDate"];
 
 /// Outcomes of a delivery.
 pub const DELIVERY_STATUSES: [&str; 4] = ["sent", "failed", "skipped", "resent"];
@@ -364,7 +366,7 @@ pub struct Schedule {
     pub stat: Option<String>,
     pub report_id: Option<String>,
     pub report_name: Option<String>,
-    /// `daily`, `weekly` or `monthly`.
+    /// `daily`, `weekly`, `monthly` or `monthToDate`.
     pub frequency: String,
     pub locale: String,
     pub enabled: bool,
@@ -372,6 +374,15 @@ pub struct Schedule {
     pub cc: Vec<String>,
     pub last_sent_at: Option<String>,
     pub planning_kinds: Option<Vec<String>>,
+    /// social-dashboard: whether the store ratings are in the PDF and the mail.
+    #[serde(default)]
+    pub ratings: Option<bool>,
+    /// comparative: the mail goes out only when the period holds a day to explain.
+    #[serde(default)]
+    pub only_with_days_to_explain: Option<bool>,
+    /// weekly: the day the mail is sent on, ISO weekday 1 (Monday) to 7.
+    #[serde(default)]
+    pub send_weekday: Option<u8>,
 }
 
 /// `POST /v2/report-schedules` body.
@@ -394,6 +405,12 @@ pub struct ScheduleWrite {
     pub cc: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub planning_kinds: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ratings: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub only_with_days_to_explain: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub send_weekday: Option<u8>,
 }
 
 /// `POST /v2/report-schedules/{id}:send` answer.
@@ -478,6 +495,9 @@ mod tests {
             to: vec!["ops@example.com".into()],
             cc: vec![],
             planning_kinds: vec![],
+            ratings: None,
+            only_with_days_to_explain: None,
+            send_weekday: None,
         };
         assert_eq!(
             serde_json::to_value(&w).unwrap(),

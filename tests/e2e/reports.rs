@@ -506,6 +506,250 @@ async fn schedules_create_builds_the_body_from_flags() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn schedules_create_sends_the_options_of_its_kind() {
+    let server = MockServer::start().await;
+    let mut social = schedule();
+    social["reportType"] = "social-dashboard".into();
+    social["ratings"] = false.into();
+    social["onlyWithDaysToExplain"] = serde_json::Value::Null;
+    social["sendWeekday"] = 6.into();
+    Mock::given(method("POST"))
+        .and(path("/v2/report-schedules"))
+        .and(body_json(serde_json::json!({
+            "reportType": "social-dashboard", "scenarios": [SCENARIO], "frequency": "weekly",
+            "enabled": true, "to": ["brand@example.com"], "ratings": false, "sendWeekday": 6
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(social.clone()))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let mut comparative = schedule();
+    comparative["reportType"] = "comparative".into();
+    comparative["frequency"] = "daily".into();
+    comparative["onlyWithDaysToExplain"] = true.into();
+    Mock::given(method("POST"))
+        .and(path("/v2/report-schedules"))
+        .and(body_json(serde_json::json!({
+            "reportType": "comparative", "report": REPORT, "frequency": "daily",
+            "enabled": true, "to": ["ops@example.com"], "onlyWithDaysToExplain": true
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(comparative))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/v2/report-schedules"))
+        .and(body_json(serde_json::json!({
+            "reportType": "grouped-availability", "report": REPORT, "frequency": "monthToDate",
+            "enabled": true, "to": ["sla@example.com"]
+        })))
+        .respond_with(ResponseTemplate::new(201).set_body_json(schedule()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+    let social_args = [
+        "reports",
+        "schedules",
+        "create",
+        "--type",
+        "social-dashboard",
+        "--scenario",
+        SCENARIO,
+        "--frequency",
+        "weekly",
+        "--send-weekday",
+        "6",
+        "--ratings",
+        "false",
+        "--to",
+        "brand@example.com",
+    ];
+
+    cmd(&server, &dir)
+        .args(social_args)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Frequency:    weekly on Saturday (enabled)\n",
+        ))
+        .stdout(predicate::str::contains("Ratings:      left out\n"));
+    let out = cmd(&server, &dir)
+        .args(social_args)
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        social
+    );
+
+    cmd(&server, &dir)
+        .args([
+            "reports",
+            "schedules",
+            "create",
+            "--type",
+            "comparative",
+            "--report",
+            REPORT,
+            "--frequency",
+            "daily",
+            "--only-with-days-to-explain",
+            "true",
+            "--to",
+            "ops@example.com",
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Sent:         only when the period holds a day to explain\n",
+        ));
+    cmd(&server, &dir)
+        .args([
+            "reports",
+            "schedules",
+            "create",
+            "--type",
+            "grouped-availability",
+            "--report",
+            REPORT,
+            "--frequency",
+            "monthtodate",
+            "--to",
+            "sla@example.com",
+        ])
+        .assert()
+        .success();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn schedules_create_refuses_an_option_of_another_kind() {
+    let server = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+    let base = [
+        "reports",
+        "schedules",
+        "create",
+        "--scenario",
+        SCENARIO,
+        "--to",
+        "ops@example.com",
+    ];
+    for (extra, message) in [
+        (
+            vec![
+                "--type",
+                "availability-dashboard",
+                "--frequency",
+                "weekly",
+                "--ratings",
+                "true",
+            ],
+            "--ratings belongs to the social-dashboard schedules",
+        ),
+        (
+            vec![
+                "--type",
+                "response-times",
+                "--frequency",
+                "weekly",
+                "--only-with-days-to-explain",
+                "true",
+            ],
+            "--only-with-days-to-explain belongs to the comparative schedules",
+        ),
+        (
+            vec![
+                "--type",
+                "availability-dashboard",
+                "--frequency",
+                "monthly",
+                "--send-weekday",
+                "3",
+            ],
+            "--send-weekday belongs to the weekly schedules",
+        ),
+        (
+            vec![
+                "--type",
+                "availability-dashboard",
+                "--frequency",
+                "weekly",
+                "--send-weekday",
+                "8",
+            ],
+            "--send-weekday must be 1 (Monday) to 7 (Sunday)",
+        ),
+        (
+            vec![
+                "--type",
+                "availability-dashboard",
+                "--frequency",
+                "monthToDate",
+            ],
+            "--frequency monthToDate belongs to the grouped-availability schedules",
+        ),
+    ] {
+        cmd(&server, &dir)
+            .args(base)
+            .args(extra)
+            .assert()
+            .code(1)
+            .stderr(predicate::str::contains(message));
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn schedules_edit_sends_the_new_options() {
+    let server = MockServer::start().await;
+    Mock::given(method("PATCH"))
+        .and(path(format!("/v2/report-schedules/{SCHEDULE}")))
+        .and(body_json(serde_json::json!({
+            "frequency": "weekly", "sendWeekday": 5, "ratings": true, "onlyWithDaysToExplain": false
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(schedule()))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args([
+            "reports",
+            "schedules",
+            "edit",
+            SCHEDULE,
+            "--frequency",
+            "weekly",
+            "--send-weekday",
+            "5",
+            "--ratings",
+            "true",
+            "--only-with-days-to-explain",
+            "false",
+        ])
+        .assert()
+        .success();
+    cmd(&server, &dir)
+        .args([
+            "reports",
+            "schedules",
+            "edit",
+            SCHEDULE,
+            "--send-weekday",
+            "0",
+        ])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("--send-weekday must be 1"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn schedules_edit_sends_only_the_flags_given() {
     let server = MockServer::start().await;
     Mock::given(method("PATCH"))
