@@ -348,6 +348,136 @@ async fn social_rejects_a_bad_interval_locally() {
         ));
 }
 
+fn stars(n: i64) -> serde_json::Value {
+    serde_json::json!({"one": n, "two": 0, "three": 0, "four": 0, "five": n * 2})
+}
+
+fn ratings() -> serde_json::Value {
+    serde_json::json!({
+        "period": period("2026-10-05", "2026-10-12"), "trend": "90d",
+        "trendPeriod": period("2026-07-14", "2026-10-12"), "grain": "day", "errorCount": 1,
+        "apps": [
+            {"scenario": {"id": SCENARIO, "name": "Bank iOS", "kind": "socialMonitoring"},
+             "store": "appStore", "cumulative": true, "country": "fr", "appId": 123456789,
+             "packageName": null,
+             "now": {"day": "2026-10-11", "score": 4.52, "ratings": 18250, "byStar": stars(100),
+                     "version": "8.4.1", "scoreChange": -0.03, "followedSince": "2026-01-01",
+                     "daysRecorded": 280, "estimated": false},
+             "period": {"received": 140, "average": 3.9, "lowStarSharePercent": 22.5,
+                        "previousReceived": 120, "previousAverage": 4.2,
+                        "previousLowStarSharePercent": 15.0, "recordedDays": 7, "estimatedDays": 0},
+             "days": [{"date": "2026-10-11", "end": "2026-10-11", "score": 4.52, "ratings": 18250,
+                       "received": stars(3), "version": "8.4.1", "release": true, "reset": false,
+                       "estimated": false, "reviews": stars(1), "reviewIncidents": stars(0)}],
+             "reviews": {"reviews": 12, "average": 2.5, "byStar": stars(4), "incidents": stars(1),
+                         "previousReviews": 5, "previousAverage": 4.0, "previousByStar": stars(1),
+                         "previousIncidents": stars(0)},
+             "versions": [{"version": "8.4.1", "firstDay": "2026-10-09", "daysLive": 3,
+                           "liveBefore": false, "current": true, "received": 60, "average": 3.1,
+                           "lowStarSharePercent": 40.0, "reviews": 9, "incidents": 2}],
+             "bursts": [{"date": "2026-10-10", "lowStarReviews": 6, "usualPerDay": 0.5}],
+             "error": null, "scoreReadSince": null},
+            {"scenario": {"id": OTHER, "name": "Bank Android", "kind": "socialMonitoring"},
+             "store": "googlePlay", "cumulative": false, "country": null, "appId": null,
+             "packageName": "com.example.bank", "now": null,
+             "period": {"received": null, "average": null, "lowStarSharePercent": null,
+                        "previousReceived": null, "previousAverage": null,
+                        "previousLowStarSharePercent": null, "recordedDays": 0, "estimatedDays": 0},
+             "days": [],
+             "reviews": {"reviews": 0, "average": null, "byStar": stars(0), "incidents": stars(0),
+                         "previousReviews": 0, "previousAverage": null, "previousByStar": stars(0),
+                         "previousIncidents": stars(0)},
+             "versions": [], "bursts": [], "error": "the store did not answer",
+             "scoreReadSince": "2026-10-20"}
+        ]
+    })
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn social_ratings_prints_each_app_and_keeps_the_detail_in_json() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/metrics/social/ratings"))
+        .and(query_param("trend", "90d"))
+        .and(query_param("period", "last7d"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(ratings()))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+    let args = [
+        "metrics",
+        "social-ratings",
+        "--period",
+        "last7d",
+        "--trend",
+        "90D",
+    ];
+
+    cmd(&server, &dir)
+        .args(args)
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "Apps:          2 (1 not fully read)",
+        ))
+        .stdout(predicate::str::contains(
+            "Bank iOS\tappStore\t4.52\t-0.03\t18250\t140\t3.90\t22.5%\t12\t8.4.1\n",
+        ))
+        .stdout(predicate::str::contains(
+            "Bank Android\tgooglePlay\t-\t-\t-\t-\t-\t-\t0\t-\n",
+        ))
+        .stdout(predicate::str::contains(
+            "Burst:         Bank iOS on 2026-10-10: 6 low-star reviews (usually 0.5 a day)",
+        ))
+        .stderr(predicate::str::contains(
+            "warning: Bank Android: the store did not answer",
+        ))
+        .stderr(predicate::str::contains("it is read since 2026-10-20"));
+
+    let out = cmd(&server, &dir)
+        .args(args)
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        ratings()
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn social_ratings_checks_the_trend_and_reports_an_empty_selection() {
+    let server = MockServer::start().await;
+    let mut empty = ratings();
+    empty["apps"] = serde_json::json!([]);
+    empty["errorCount"] = 0.into();
+    Mock::given(method("GET"))
+        .and(path("/v2/metrics/social/ratings"))
+        .and(query_param_is_missing("trend"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(empty))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["metrics", "ratings"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Apps:          0\n"));
+    cmd(&server, &dir)
+        .args(["metrics", "social-ratings", "--trend", "1y"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains(
+            "--trend `1y` is not one of period, 90d, 13m",
+        ));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn social_analysis_prints_days_and_keywords() {
     let server = MockServer::start().await;
