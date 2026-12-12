@@ -11,6 +11,7 @@ Metrics, alerts, neutralizations, incidents, interruptions and planning.
 2bec metrics voice-quality                           # line quality of the voice (IVR) calls
 2bec metrics social --period today --interval 15 --events   # posts, incidents, grades
 2bec metrics social-analysis                         # daily AI reading: issues and keywords
+2bec metrics social-ratings --period last30d         # store score, its move, ratings received
 2bec metrics pdf availability --period lastMonth -o sla.pdf   # also response-times, voice-quality
 ```
 

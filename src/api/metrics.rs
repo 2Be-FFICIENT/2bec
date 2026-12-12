@@ -598,6 +598,150 @@ pub struct SocialAnalysisDay {
     pub keywords: Vec<String>,
 }
 
+// ---------- store ratings ----------
+
+/// Windows the score trend of `GET /v2/metrics/social/ratings` covers.
+pub const RATING_TRENDS: [&str; 3] = ["period", "90d", "13m"];
+
+/// `GET /v2/metrics/social/ratings`: the store ratings of the rated apps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SocialRatingsMetrics {
+    pub period: Period,
+    /// `period`, `90d` or `13m`.
+    pub trend: String,
+    pub trend_period: Period,
+    /// `day` or `week`.
+    pub grain: String,
+    /// The apps whose ratings could not be read, whole or in part.
+    pub error_count: i64,
+    pub apps: Vec<RatedApp>,
+}
+
+/// One rated app. When `cumulative` is false (Google Play), the score and
+/// the total are what the store displays and every "received" figure is null.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RatedApp {
+    pub scenario: ScenarioRef,
+    /// `appStore` or `googlePlay`.
+    pub store: String,
+    pub cumulative: bool,
+    pub country: Option<String>,
+    pub app_id: Option<i64>,
+    pub package_name: Option<String>,
+    /// The store's newest recorded day; null before any.
+    pub now: Option<StoreNow>,
+    pub period: StorePeriod,
+    pub days: Vec<StoreDay>,
+    pub reviews: ReviewStars,
+    /// Newest first.
+    pub versions: Vec<AppVersion>,
+    pub bursts: Vec<LowStarBurst>,
+    /// Set when a read of the app failed.
+    pub error: Option<String>,
+    /// The first day the score was read, when the period holds no reading.
+    #[serde(default)]
+    pub score_read_since: Option<String>,
+}
+
+/// Five counts by star, one star first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StarCounts {
+    pub one: i64,
+    pub two: i64,
+    pub three: i64,
+    pub four: i64,
+    pub five: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreNow {
+    pub day: String,
+    pub score: f64,
+    pub ratings: i64,
+    pub by_star: StarCounts,
+    pub version: Option<String>,
+    /// The score's move over the period; null with a single day.
+    pub score_change: Option<f64>,
+    pub followed_since: String,
+    pub days_recorded: i64,
+    pub estimated: bool,
+}
+
+/// The ratings received over the period and over the window before it; the
+/// figures are null when the store is not cumulative.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorePeriod {
+    pub received: Option<i64>,
+    pub average: Option<f64>,
+    pub low_star_share_percent: Option<f64>,
+    pub previous_received: Option<i64>,
+    pub previous_average: Option<f64>,
+    pub previous_low_star_share_percent: Option<f64>,
+    pub recorded_days: i64,
+    pub estimated_days: i64,
+}
+
+/// One day (or ISO week, `date` to `end`) of the trend window.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoreDay {
+    pub date: String,
+    pub end: String,
+    pub score: Option<f64>,
+    pub ratings: Option<i64>,
+    pub received: Option<StarCounts>,
+    pub version: Option<String>,
+    pub release: bool,
+    pub reset: bool,
+    pub estimated: bool,
+    pub reviews: StarCounts,
+    pub review_incidents: StarCounts,
+}
+
+/// The written reviews of the period and of the window before it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewStars {
+    pub reviews: i64,
+    pub average: Option<f64>,
+    pub by_star: StarCounts,
+    pub incidents: StarCounts,
+    pub previous_reviews: i64,
+    pub previous_average: Option<f64>,
+    pub previous_by_star: StarCounts,
+    pub previous_incidents: StarCounts,
+}
+
+/// A version seen in the trend window.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppVersion {
+    pub version: String,
+    pub first_day: String,
+    pub days_live: i64,
+    pub live_before: bool,
+    pub current: bool,
+    pub received: Option<i64>,
+    pub average: Option<f64>,
+    pub low_star_share_percent: Option<f64>,
+    pub reviews: i64,
+    pub incidents: i64,
+}
+
+/// A day with unusually many written reviews of 1 or 2 stars.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LowStarBurst {
+    pub date: String,
+    pub low_star_reviews: i64,
+    pub usual_per_day: f64,
+}
+
 // ---------- synthesis ----------
 
 /// `GET /v2/scenarios/{id}/synthesis`.

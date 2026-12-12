@@ -10,7 +10,7 @@ use super::reports::PdfArgs;
 use super::runs::ensure_guid;
 use crate::api::metrics::{
     self, AvailabilityMetrics, ResponseTimesMetrics, SocialAnalysisMetrics, SocialMetrics,
-    VoiceQualityFigures, VoiceQualityMetrics,
+    SocialRatingsMetrics, VoiceQualityFigures, VoiceQualityMetrics,
 };
 use crate::api::runs;
 use crate::output::{OutputArgs, Table, or_dash, short_time};
@@ -112,6 +112,31 @@ At most 30 scenarios and 31 days. A first reading of a day may take a while."
     SocialAnalysis {
         #[command(flatten)]
         selection: Selection,
+        #[command(flatten)]
+        output: OutputArgs,
+    },
+    /// Store ratings of the App Store and Google Play apps followed (last 7 days by default)
+    #[command(
+        alias = "ratings",
+        after_help = "\
+Examples:
+  2bec metrics social-ratings
+  2bec metrics social-ratings --scenario 7f3c... --period last30d
+  2bec metrics social-ratings --trend 13m --json
+
+Only the App Store and Google Play review scenarios are answered. At most 30
+scenarios and 397 days. The table shows each app's score now, its move and
+the ratings received over the period; --json adds the score day by day over
+--trend (period, 90d or 13m; by week past 92 days), the reviews by star, the
+versions and the bursts of low-star reviews. Google Play gives no figure of
+ratings received: its score and total are what the store displays."
+    )]
+    SocialRatings {
+        #[command(flatten)]
+        selection: Selection,
+        /// Window of the score trend: period, 90d or 13m [default: period]
+        #[arg(long, value_name = "WINDOW")]
+        trend: Option<String>,
         #[command(flatten)]
         output: OutputArgs,
     },
@@ -231,6 +256,11 @@ pub async fn run(ctx: &Context, args: MetricsArgs) -> Result<()> {
             events,
             output,
         } => social(ctx, &selection, interval, events, output).await,
+        MetricsCommand::SocialRatings {
+            selection,
+            trend,
+            output,
+        } => social_ratings(ctx, &selection, trend.as_deref(), output).await,
         MetricsCommand::SocialAnalysis { selection, output } => {
             social_analysis(ctx, &selection, output).await
         }
@@ -726,6 +756,92 @@ async fn social(
             ]);
         }
         tbl.print();
+    }
+    Ok(())
+}
+
+async fn social_ratings(
+    ctx: &Context,
+    selection: &Selection,
+    trend: Option<&str>,
+    out: OutputArgs,
+) -> Result<()> {
+    let mut query = selection.query(30)?;
+    if let Some(t) = trend {
+        query.push(("trend", canonical("--trend", t, &metrics::RATING_TRENDS)?));
+    }
+    let m: SocialRatingsMetrics = ctx
+        .client()?
+        .get_with("v2/metrics/social/ratings", &query)
+        .await?
+        .json()?;
+    if out.wants_json() {
+        return out.print_json(&m);
+    }
+    println!("Period:        {}", period(&m.period));
+    println!(
+        "Apps:          {}{}",
+        m.apps.len(),
+        if m.error_count > 0 {
+            format!(" ({} not fully read)", m.error_count)
+        } else {
+            String::new()
+        }
+    );
+    if m.apps.is_empty() {
+        if crate::output::stdout_is_tty() {
+            eprintln!("No App Store or Google Play scenario in this selection");
+        }
+        return Ok(());
+    }
+    println!();
+    let mut t = Table::new([
+        "SCENARIO",
+        "STORE",
+        "SCORE",
+        "CHANGE",
+        "RATINGS",
+        "RECEIVED",
+        "AVERAGE",
+        "LOW STARS",
+        "REVIEWS",
+        "VERSION",
+    ]);
+    for a in &m.apps {
+        let now = a.now.as_ref();
+        t.row([
+            a.scenario.name.clone(),
+            a.store.clone(),
+            now.map_or("-".into(), |n| format!("{:.2}", n.score)),
+            now.and_then(|n| n.score_change)
+                .map_or("-".into(), |c| format!("{c:+.2}")),
+            opt_count(now.map(|n| n.ratings)),
+            opt_count(a.period.received),
+            a.period.average.map_or("-".into(), |v| format!("{v:.2}")),
+            a.period
+                .low_star_share_percent
+                .map_or("-".into(), |v| format!("{v:.1}%")),
+            a.reviews.reviews.to_string(),
+            or_dash(now.and_then(|n| n.version.as_deref())),
+        ]);
+    }
+    t.print();
+    for a in &m.apps {
+        for b in &a.bursts {
+            println!(
+                "Burst:         {} on {}: {} low-star reviews (usually {:.1} a day)",
+                a.scenario.name, b.date, b.low_star_reviews, b.usual_per_day
+            );
+        }
+        if let Some(since) = &a.score_read_since {
+            eprintln!(
+                "note: {} has no score in this period; it is read since {since}",
+                a.scenario.name
+            );
+        }
+        if let Some(e) = &a.error {
+            eprintln!("warning: {}: {e}", a.scenario.name);
+        }
     }
     Ok(())
 }
