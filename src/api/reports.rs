@@ -134,12 +134,20 @@ pub struct ComparativeReport {
     pub description: Option<String>,
     pub visibility: String,
     pub stat: String,
+    /// The period the report opens on when none is asked: `week`, `month`,
+    /// `previousMonth`, `last7Days` or `last30Days`.
+    #[serde(default = "week")]
+    pub default_period: String,
     pub owner_name: Option<String>,
     pub created_at: String,
     pub updated_at: String,
     pub scenarios: Vec<ComparedScenario>,
     pub pairs: Vec<ComparedPair>,
     pub api_owned: bool,
+}
+
+fn week() -> String {
+    "week".into()
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -436,7 +444,7 @@ mod tests {
     fn report_is_tagged_by_kind() {
         let json = serde_json::json!({
             "id": "r1", "kind": "comparative", "name": "A vs B", "description": null,
-            "visibility": "client", "stat": "p85", "ownerName": null,
+            "visibility": "client", "stat": "p85", "defaultPeriod": "previousMonth", "ownerName": null,
             "createdAt": "2026-01-01T00:00:00+00:00", "updatedAt": "2026-01-02T00:00:00+00:00",
             "scenarios": [], "pairs": [{"a": "s1", "b": null, "label": "Home"}], "apiOwned": true
         });
@@ -444,6 +452,14 @@ mod tests {
         assert!(matches!(r, Report::Comparative(_)));
         assert_eq!(r.name(), "A vs B");
         assert_eq!(serde_json::to_value(&r).unwrap(), json);
+
+        // An answer without it opens on the current week, the API's default.
+        let mut older = json;
+        older.as_object_mut().unwrap().remove("defaultPeriod");
+        let Report::Comparative(c) = serde_json::from_value(older).unwrap() else {
+            panic!("a comparative report");
+        };
+        assert_eq!(c.default_period, "week");
     }
 
     #[test]

@@ -84,7 +84,8 @@ Examples:
 
 The body is the definition: `kind` grouped (name, scenarios with optional
 displayName, sections, trendPeriods, comparisonPeriods, locale, groups) or
-comparative (name, one or two scenarios with their steps, stat, pairs);
+comparative (name, one or two scenarios with their steps, stat, pairs,
+defaultPeriod week, month, previousMonth, last7Days or last30Days);
 `visibility` client (default) or private. The report belongs to the API:
 any key with reports:write changes it. 409 conflict on a duplicate
 comparative name, 409 limit-reached past 100 comparative reports.")]
@@ -539,6 +540,7 @@ fn print_report(r: &Report, etag: Option<&str>, out: &OutputArgs) -> Result<()> 
                 owned(c.api_owned, c.owner_name.as_deref())
             );
             println!("Statistic:    {}", c.stat);
+            println!("Opens on:     {}", c.default_period);
             println!("Created:      {}", short_time(&c.created_at));
             println!("Updated:      {}", short_time(&c.updated_at));
             if let Some(e) = etag {
