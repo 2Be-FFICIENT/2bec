@@ -65,6 +65,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("DELETE", "v2/reports/{}", "reports:write"),
     ("GET", "v2/reports/{}/data", "reports:read"),
     ("GET", "v2/reports/{}/pdf", "reports:read"),
+    ("GET", "v2/reports/{}/csv", "reports:read"),
     ("GET", "v2/report-schedules", "reports:read"),
     ("POST", "v2/report-schedules", "reports:write"),
     ("GET", "v2/report-schedules/{}", "reports:read"),

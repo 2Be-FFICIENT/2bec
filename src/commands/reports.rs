@@ -76,6 +76,26 @@ adds monitoringEvent, plannedInterruption or scriptVersion annotations.")]
         #[arg(long, short = 'o', value_name = "FILE")]
         output: Option<String>,
     },
+    /// Download a report's figures as the CSV its page exports
+    #[command(after_help = "\
+Examples:
+  2bec reports csv 7f3c... -o monthly.csv
+  2bec reports csv 7f3c... --period lastMonth --stat p50 -o - | head
+
+Same period flags as `reports data`. A grouped report gives its recap table,
+one row per scenario and six columns per comparison period (409
+report-no-recap when its sections leave the recap out: read `reports data`
+instead). A comparative report gives one row per scenario per day, then one
+per selected step per day.")]
+    Csv {
+        /// Report id
+        id: String,
+        #[command(flatten)]
+        query: DataQuery,
+        /// Destination file; `-` for stdout [default: report-<id>.csv]
+        #[arg(long, short = 'o', value_name = "FILE")]
+        output: Option<String>,
+    },
     /// Create a saved report from a JSON definition (needs reports:write)
     #[command(after_help = "\
 Examples:
@@ -407,6 +427,13 @@ pub async fn run(ctx: &Context, args: ReportsArgs) -> Result<()> {
             q.extend(pdf.query()?);
             let target = output.unwrap_or_else(|| format!("report-{id}.pdf"));
             super::download_to_with(&ctx.client()?, &format!("v2/reports/{id}/pdf"), &q, &target)
+                .await
+        }
+        ReportsCommand::Csv { id, query, output } => {
+            ensure_guid("report id", &id)?;
+            let q = query.query()?;
+            let target = output.unwrap_or_else(|| format!("report-{id}.csv"));
+            super::download_to_with(&ctx.client()?, &format!("v2/reports/{id}/csv"), &q, &target)
                 .await
         }
         ReportsCommand::Create { body, output } => create(ctx, &body, output).await,

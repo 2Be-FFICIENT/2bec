@@ -314,6 +314,95 @@ async fn pdf_downloads_with_lang_and_planning() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn csv_downloads_over_the_period_asked() {
+    let server = MockServer::start().await;
+    let csv = "scenario;availability\r\nLogin;99.5\r\n";
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/reports/{REPORT}/csv")))
+        .and(query_param("period", "lastMonth"))
+        .and(query_param("stat", "p50"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "text/csv; charset=utf-8")
+                .set_body_bytes(csv.as_bytes().to_vec()),
+        )
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+    let target = dir.path().join("out.csv");
+
+    cmd(&server, &dir)
+        .args([
+            "reports",
+            "csv",
+            REPORT,
+            "--period",
+            "lastMonth",
+            "--stat",
+            "P50",
+            "-o",
+            target.to_str().unwrap(),
+        ])
+        .assert()
+        .success();
+    assert_eq!(std::fs::read(&target).unwrap(), csv.as_bytes());
+
+    // `-o -` writes the file to stdout, byte for byte.
+    let out = cmd(&server, &dir)
+        .args([
+            "reports",
+            "csv",
+            REPORT,
+            "--period",
+            "lastMonth",
+            "--stat",
+            "p50",
+            "-o",
+            "-",
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(out, csv.as_bytes());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn csv_reports_a_report_without_recap_and_checks_its_flags() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/reports/{REPORT}/csv")))
+        .and(query_param("window", "week"))
+        .respond_with(problem("report-no-recap", 409))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+    let target = dir.path().join("out.csv");
+
+    cmd(&server, &dir)
+        .args(["reports", "csv", REPORT, "--window", "week", "-o"])
+        .arg(&target)
+        .assert()
+        .code(5)
+        .stderr(predicate::str::contains("(report-no-recap)"));
+    assert!(!target.exists());
+
+    cmd(&server, &dir)
+        .args(["reports", "csv", "nope"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("report id"));
+    cmd(&server, &dir)
+        .args(["reports", "csv", REPORT, "--window", "year"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("--window `year` is not one of"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn create_posts_the_body_and_edit_patches_with_if_match() {
     let server = MockServer::start().await;
     let body = serde_json::json!({"kind": "grouped", "name": "Monthly SLA", "scenarios": [{"scenario": SCENARIO}]});
