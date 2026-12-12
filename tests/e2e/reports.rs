@@ -130,12 +130,12 @@ async fn get_prints_a_comparative_definition() {
         .and(path(format!("/v2/reports/{REPORT}")))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "id": REPORT, "kind": "comparative", "name": "Login A vs B", "description": "two builds",
-            "visibility": "private", "stat": "p85", "ownerName": "Bob",
+            "visibility": "private", "stat": "p85", "defaultPeriod": "last30Days", "ownerName": "Bob",
             "createdAt": "2026-01-01T00:00:00+00:00", "updatedAt": "2026-02-01T00:00:00+00:00",
             "scenarios": [{"scenario": scenario_ref(SCENARIO, "Login"), "os": "Windows", "browser": "Chrome", "stepIds": ["s1", "s2"]}],
             "pairs": [{"a": "s1", "b": null, "label": "Home"}], "apiOwned": false
         })))
-        .expect(1)
+        .expect(2)
         .mount(&server)
         .await;
     let dir = TempDir::new().unwrap();
@@ -151,10 +151,17 @@ async fn get_prints_a_comparative_definition() {
             "Visibility:   private (owner Bob)",
         ))
         .stdout(predicate::str::contains("Statistic:    p85"))
+        .stdout(predicate::str::contains("Opens on:     last30Days"))
         .stdout(predicate::str::contains(format!(
             "{SCENARIO}\tLogin\tWindows / Chrome\t2\n"
         )))
         .stdout(predicate::str::contains("s1\t-\tHome\n"));
+
+    cmd(&server, &dir)
+        .args(["reports", "get", REPORT, "--jq", ".defaultPeriod"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("\"last30Days\""));
 }
 
 #[tokio::test(flavor = "multi_thread")]
