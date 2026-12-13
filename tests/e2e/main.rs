@@ -19,6 +19,7 @@ mod reports;
 mod runs;
 mod scenario_settings;
 mod scenarios;
+mod social_signals;
 mod upgrade;
 mod variables;
 mod webhooks;

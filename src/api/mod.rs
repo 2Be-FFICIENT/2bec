@@ -27,6 +27,7 @@ pub mod runs;
 pub mod scenarios;
 pub mod scopes;
 pub mod settings;
+pub mod social_signals;
 pub mod variables;
 pub mod webhooks;
 

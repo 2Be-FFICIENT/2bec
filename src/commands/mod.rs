@@ -19,6 +19,7 @@ pub mod runs;
 pub mod scenarios;
 pub mod security;
 pub mod settings;
+pub mod social_signals;
 pub mod tags;
 pub mod tickets;
 pub mod upgrade;
