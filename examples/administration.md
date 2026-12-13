@@ -52,6 +52,7 @@ without `--force`, `conflict` (409) on a duplicate name.
 ```sh
 2bec users list --status locked --role "User Admin" -q smith   # paged; --all for everyone
 2bec users get <id>                                # roles, profile, sign-in method, 2FA, lock
+2bec users two-factor <id>                         # what they set up: app, codes, passkeys
 2bec profiles list                                 # groups (closed ones in brackets), scenarios, holders
 2bec profiles get <id>                             # the groups and the users holding it
 2bec security settings                             # password rules, strong authentication, counts

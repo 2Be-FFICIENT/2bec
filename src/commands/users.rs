@@ -6,7 +6,7 @@ use clap::{Args, Subcommand};
 use super::Context;
 use super::runs::ensure_guid;
 use crate::api::page::{Fetch, fetch_items};
-use crate::api::people::{self, User};
+use crate::api::people::{self, User, UserTwoFactor};
 use crate::output::{OutputArgs, Table, or_dash, short_time};
 
 #[derive(Args, Debug)]
@@ -57,6 +57,23 @@ Examples:
         #[command(flatten)]
         output: OutputArgs,
     },
+    /// Show what a user set up for strong authentication
+    #[command(after_help = "\
+Example:
+  2bec users two-factor 7f3c...
+
+Whether the space's policy asks a second factor of them, whether they turned
+one on themselves, and what they set up: an authenticator application, codes
+by e-mail or SMS, passkeys, the recovery codes left, and until when the
+verification is held after too many wrong codes. Read only: a reset stays on
+the users page. 503 sign-in-methods-unavailable while the sign-in service
+cannot tell.")]
+    TwoFactor {
+        /// User id
+        id: String,
+        #[command(flatten)]
+        output: OutputArgs,
+    },
 }
 
 pub async fn run(ctx: &Context, args: UsersArgs) -> Result<()> {
@@ -83,6 +100,7 @@ pub async fn run(ctx: &Context, args: UsersArgs) -> Result<()> {
             .await
         }
         UsersCommand::Get { id, output } => get(ctx, &id, output).await,
+        UsersCommand::TwoFactor { id, output } => two_factor(ctx, &id, output).await,
     }
 }
 
@@ -223,6 +241,30 @@ async fn get(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
 }
 
 /// `account admin` or the granted roles, `-` for a plain user.
+async fn two_factor(ctx: &Context, id: &str, out: OutputArgs) -> Result<()> {
+    ensure_guid("user id", id)?;
+    let t: UserTwoFactor = ctx
+        .client()?
+        .get(&format!("v2/users/{id}/two-factor"))
+        .await?
+        .json()?;
+    if out.wants_json() {
+        return out.print_json(&t);
+    }
+    let yes_no = |b: bool| if b { "yes" } else { "no" };
+    println!("Asked by the space:  {}", yes_no(t.required_by_space));
+    println!("Turned on by them:   {}", yes_no(t.enabled_by_user));
+    println!("Authenticator app:   {}", yes_no(t.authenticator));
+    println!("Codes by e-mail:     {}", yes_no(t.email));
+    println!("Codes by SMS:        {}", yes_no(t.sms));
+    println!("Passkeys:            {}", t.passkeys);
+    println!("Recovery codes left: {}", t.recovery_codes_left);
+    if let Some(until) = &t.locked_until {
+        println!("Locked until:        {}", short_time(until));
+    }
+    Ok(())
+}
+
 fn roles(u: &User) -> String {
     if u.account_admin {
         "account admin".to_string()

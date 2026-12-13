@@ -135,6 +135,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("GET", "v2/tickets/{}", "scenarios:read"),
     ("GET", "v2/users", "users:read"),
     ("GET", "v2/users/{}", "users:read"),
+    ("GET", "v2/users/{}/two-factor", "users:read"),
     ("GET", "v2/profiles", "users:read"),
     ("GET", "v2/profiles/{}", "users:read"),
     ("GET", "v2/security-settings", "users:read"),
