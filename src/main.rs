@@ -93,6 +93,8 @@ enum Command {
     Planning(commands::planning::PlanningArgs),
     /// Access profiles: which scenario groups the users see
     Profiles(commands::profiles::ProfilesArgs),
+    /// Data exports: the files a script writes on a schedule, their runs and files
+    DataExports(commands::data_exports::DataExportsArgs),
     /// Saved reports, their data and PDFs, scheduled e-mails and deliveries
     Reports(commands::reports::ReportsArgs),
     /// List and inspect scenario runs
@@ -227,6 +229,7 @@ async fn run(cli: Cli) -> Result<()> {
         Command::Neutralizations(args) => commands::neutralizations::run(&ctx, args).await?,
         Command::Planning(args) => commands::planning::run(&ctx, args).await?,
         Command::Profiles(args) => commands::profiles::run(&ctx, args).await?,
+        Command::DataExports(args) => commands::data_exports::run(&ctx, args).await?,
         Command::Reports(args) => commands::reports::run(&ctx, args).await?,
         Command::Runs(args) => commands::runs::run(&ctx, args).await?,
         Command::Scenarios(args) => commands::scenarios::run(&ctx, args).await?,

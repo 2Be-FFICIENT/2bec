@@ -3,6 +3,7 @@
 #[expect(dead_code, reason = "alert types land with their commands")]
 pub mod alerts;
 pub mod availability;
+pub mod data_exports;
 pub mod error;
 pub mod governance;
 pub mod incidents;

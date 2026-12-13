@@ -31,6 +31,9 @@ changed (403 `not-own-report`). Reads need `reports:read`, writes and
 ## Webhooks
 
 ```sh
+2bec data-exports list                               # the scheduled exports, state and last run
+2bec data-exports runs <export>                      # runs, newest first; `run <export> <run>` has the log
+2bec data-exports file <export> <run>                # the file the run wrote, under its own name
 2bec webhooks events                                 # the event kinds and the scope each needs
 2bec webhooks list / get <webhook>                   # state, key, last delivery, ETag
 2bec webhooks create --url https://… --event run.failed --event incident.opened
