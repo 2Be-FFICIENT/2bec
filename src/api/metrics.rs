@@ -572,6 +572,9 @@ pub struct SocialEvent {
     pub link: Option<String>,
     pub incident: bool,
     pub explanation: Option<String>,
+    /// The stars (1 to 5) of a rated store review; null for any other event.
+    #[serde(default)]
+    pub rating: Option<u8>,
 }
 
 /// `GET /v2/metrics/social/analysis`.

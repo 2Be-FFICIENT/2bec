@@ -330,7 +330,7 @@ async fn social_sends_interval_and_events_and_prints_posts() {
             "Posts, newest first (1 of 40, truncated):",
         ))
         .stdout(predicate::str::contains(
-            "2026-10-11 18:10\tBank on X\tyes\tApp down again\thttps://x.com/1\n",
+            "2026-10-11 18:10\tBank on X\tyes\tApp down again\thttps://x.com/1\t-\n",
         ));
 }
 
@@ -346,6 +346,57 @@ async fn social_rejects_a_bad_interval_locally() {
         .stderr(predicate::str::contains(
             "--interval must be one of 10, 15, 30, 60, 120, 240",
         ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn social_stars_asks_for_the_rated_reviews_and_shows_their_rating() {
+    let server = MockServer::start().await;
+    let review = serde_json::json!({"id": 7, "scenario": {"id": SCENARIO, "name": "Bank iOS", "kind": "socialMonitoring"},
+        "at": "2026-10-11T18:10:00+02:00", "text": "Cannot log in", "link": null,
+        "incident": true, "explanation": "login", "rating": 1});
+    Mock::given(method("GET"))
+        .and(path("/v2/metrics/social"))
+        .and(query_param("include", "events"))
+        .and(query_param("stars", "1,2"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "period": period("2026-10-11", "2026-10-12"), "intervalMinutes": 60,
+            "asOf": "2026-10-12T09:30:00+02:00", "scenarioCount": 1, "errorCount": 0,
+            "totals": {"events": 40, "incidents": 4, "incidentRate": 10.0, "previousEvents": 30, "previousIncidents": 1,
+                "worstGrade": "client", "timeInGrade": {"target": 90, "client": 6, "insufficient": 0, "unacceptable": 0},
+                "peakBucketStart": null, "peakBucketIncidents": 0, "busiestDay": null, "peakHour": null},
+            "byScenario": [], "series": [], "days": [],
+            "events": [review.clone()], "eventsTotal": 1, "eventsTruncated": false
+        })))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    // --stars implies --events; repeated or comma-separated, sent sorted and once each.
+    cmd(&server, &dir)
+        .args(["metrics", "social", "--stars", "2,1", "--stars", "2"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "2026-10-11 18:10\tBank iOS\tyes\tCannot log in\t-\t1\n",
+        ));
+    let out = cmd(&server, &dir)
+        .args(["metrics", "social", "--stars", "1,2", "--jq", ".events[0]"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        review
+    );
+
+    cmd(&server, &dir)
+        .args(["metrics", "social", "--stars", "6"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("--stars `6` is not 1 to 5"));
 }
 
 fn stars(n: i64) -> serde_json::Value {
