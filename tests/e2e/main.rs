@@ -16,6 +16,7 @@ mod oauth;
 mod people;
 mod planning;
 mod reports;
+mod robot_addresses;
 mod runs;
 mod scenario_settings;
 mod scenarios;

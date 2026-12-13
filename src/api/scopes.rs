@@ -119,6 +119,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("PUT", "v2/variables/{}", "scenarios:write"),
     ("DELETE", "v2/variables/{}", "scenarios:write"),
     ("GET", "v2/tags", "scenarios:read"),
+    ("GET", "v2/robot-addresses", "scenarios:read"),
     ("POST", "v2/tags", "indicators:write"),
     ("GET", "v2/tags/{}", "scenarios:read"),
     ("PATCH", "v2/tags/{}", "indicators:write"),
