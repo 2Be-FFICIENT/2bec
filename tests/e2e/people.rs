@@ -226,6 +226,33 @@ async fn profiles_list_and_get() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn security_settings_says_when_the_reach_is_unknown() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/security-settings"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "password": {"minLength": 12, "requireUpperAndLower": true, "requireDigit": true,
+                         "specialCharCount": 1, "forbidReuse": true, "renewRegularly": false, "renewDays": 0},
+            "twoFactor": {"enabled": false, "sms": false, "email": false, "users": false, "admins": false,
+                          "trustedDeviceDays": 0},
+            "userCount": 40, "twoFactorExemptCount": 0, "withoutMobileCount": 0, "withoutEmailCount": 0,
+            "reach": null
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["security", "settings"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            "  unknown: the sign-in service cannot tell right now\n",
+        ));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn security_settings_prints_the_policy_and_names_the_scope() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
@@ -235,12 +262,24 @@ async fn security_settings_prints_the_policy_and_names_the_scope() {
                          "specialCharCount": 1, "forbidReuse": true, "renewRegularly": true, "renewDays": 90},
             "twoFactor": {"enabled": true, "sms": true, "email": false, "users": false, "admins": true,
                           "trustedDeviceDays": 30},
-            "userCount": 40, "twoFactorExemptCount": 2, "withoutMobileCount": 5, "withoutEmailCount": 0
+            "userCount": 40, "twoFactorExemptCount": 2, "withoutMobileCount": 5, "withoutEmailCount": 0,
+            "reach": {"required": 6, "cannotAnswer": 1, "authenticator": 4, "passkey": 2,
+                      "ownTwoFactor": 5, "noOwnMethod": 33}
         })))
-        .expect(1)
+        .expect(2)
         .mount(&server)
         .await;
     let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["security", "settings", "--jq", ".reach"])
+        .assert()
+        .success()
+        .stdout(predicate::function(|s: &str| {
+            serde_json::from_str::<serde_json::Value>(s).unwrap()
+                == serde_json::json!({"required": 6, "cannotAnswer": 1, "authenticator": 4,
+                    "passkey": 2, "ownTwoFactor": 5, "noOwnMethod": 33})
+        }));
 
     cmd(&server, &dir)
         .args(["security", "settings"])
@@ -254,7 +293,10 @@ async fn security_settings_prints_the_policy_and_names_the_scope() {
         .stdout(predicate::str::contains(
             "  Asked of:              administrators\n",
         ))
-        .stdout(predicate::str::contains("  Without mobile:        5\n"));
+        .stdout(predicate::str::contains("  Without mobile:        5\n"))
+        .stdout(predicate::str::contains("  Asked by the policy:   6\n"))
+        .stdout(predicate::str::contains("  Cannot answer:         1\n"))
+        .stdout(predicate::str::contains("  Nothing set up:        33\n"));
 
     let server = MockServer::start().await;
     Mock::given(method("GET"))
