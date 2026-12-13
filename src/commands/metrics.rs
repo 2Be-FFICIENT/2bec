@@ -83,10 +83,13 @@ Examples:
   2bec metrics social
   2bec metrics social --period today --interval 15
   2bec metrics social --events --period yesterday --json
+  2bec metrics social --stars 1,2 --period last30d      # the 1 and 2 star store reviews
 
 At most 30 scenarios and 397 days (13 months). --interval sets the bucket length in
 minutes (10, 15, 30, 60, 120 or 240; chosen from the period by default).
-The per-bucket series is in --json only; --events adds the posts, newest first.")]
+The per-bucket series is in --json only; --events adds the posts, newest
+first. --stars keeps, among the posts, the App Store and Google Play reviews
+rated with those stars; the totals stay those of the whole selection.")]
     Social {
         #[command(flatten)]
         selection: Selection,
@@ -96,6 +99,9 @@ The per-bucket series is in --json only; --events adds the posts, newest first."
         /// Include the posts themselves (capped by the API)
         #[arg(long)]
         events: bool,
+        /// Only the store reviews with these stars, 1 to 5 (repeatable or comma-separated; implies --events)
+        #[arg(long, value_name = "N", value_delimiter = ',')]
+        stars: Vec<u8>,
         #[command(flatten)]
         output: OutputArgs,
     },
@@ -254,8 +260,9 @@ pub async fn run(ctx: &Context, args: MetricsArgs) -> Result<()> {
             selection,
             interval,
             events,
+            stars,
             output,
-        } => social(ctx, &selection, interval, events, output).await,
+        } => social(ctx, &selection, interval, events, &stars, output).await,
         MetricsCommand::SocialRatings {
             selection,
             trend,
@@ -614,6 +621,7 @@ async fn social(
     selection: &Selection,
     interval: Option<u32>,
     events: bool,
+    stars: &[u8],
     out: OutputArgs,
 ) -> Result<()> {
     let mut query = selection.query(30)?;
@@ -630,8 +638,11 @@ async fn social(
         }
         query.push(("interval", i.to_string()));
     }
-    if events {
+    if events || !stars.is_empty() {
         query.push(("include", "events".into()));
+    }
+    if let Some(s) = stars_filter(stars)? {
+        query.push(("stars", s));
     }
     let m: SocialMetrics = ctx
         .client()?
@@ -745,7 +756,7 @@ async fn social(
                 ""
             }
         );
-        let mut tbl = Table::new(["AT", "SCENARIO", "INCIDENT", "TEXT", "LINK"]);
+        let mut tbl = Table::new(["AT", "SCENARIO", "INCIDENT", "TEXT", "LINK", "STARS"]);
         for e in ev {
             tbl.row([
                 short_time(&e.at),
@@ -753,11 +764,24 @@ async fn social(
                 if e.incident { "yes" } else { "" }.to_string(),
                 one_line(e.text.as_deref()),
                 or_dash(e.link.as_deref()),
+                e.rating.map_or("-".into(), |r| r.to_string()),
             ]);
         }
         tbl.print();
     }
     Ok(())
+}
+
+/// `--stars` as the API's comma list, each star once and in order; `None`
+/// when no star was asked.
+fn stars_filter(stars: &[u8]) -> Result<Option<String>> {
+    if let Some(bad) = stars.iter().find(|s| !(1..=5).contains(*s)) {
+        bail!("--stars `{bad}` is not 1 to 5");
+    }
+    let mut kept = stars.to_vec();
+    kept.sort_unstable();
+    kept.dedup();
+    Ok((!kept.is_empty()).then(|| kept.iter().map(u8::to_string).collect::<Vec<_>>().join(",")))
 }
 
 async fn social_ratings(
@@ -1035,6 +1059,14 @@ fn day_rate(d: Option<&metrics::DayRate>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stars_are_checked_sorted_and_sent_once() {
+        assert_eq!(stars_filter(&[]).unwrap(), None);
+        assert_eq!(stars_filter(&[2, 1, 2]).unwrap().as_deref(), Some("1,2"));
+        assert!(stars_filter(&[0]).is_err());
+        assert!(stars_filter(&[6]).is_err());
+    }
 
     #[test]
     fn selection_builds_the_query() {
