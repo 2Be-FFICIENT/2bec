@@ -377,6 +377,31 @@ pub struct Notification {
     pub recipients: Vec<NotificationRecipient>,
 }
 
+/// `GET /v2/notifications/held` row: a failure alert held as a false positive
+/// instead of being sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HeldNotification {
+    pub id: String,
+    pub held_at: String,
+    pub scenario: ScenarioRef,
+    pub run: Option<RunRef>,
+    pub channel: String,
+    pub trigger: String,
+    /// The alert configuration's name.
+    pub alert: String,
+    pub group: String,
+    /// How many people would have received it.
+    pub recipients: i64,
+    /// Opale's confidence that the failure is genuine, 0 (likely a false
+    /// positive) to 5 (certain); null when unknown.
+    pub confidence: Option<i64>,
+    /// Whether the run got the space's false-positive tag.
+    pub tagged: bool,
+    /// When an Alert Admin sent it anyway.
+    pub sent_anyway_at: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

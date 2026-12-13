@@ -30,6 +30,7 @@ Series by bucket are in `--json` only. One scenario's own figures are under
 2bec alerts list                                     # configurations, what each watches, issues
 2bec alerts get <alert>                              # rules, recipients, schedule, health, ETag
 2bec alerts notifications --period today --channel sms   # what was actually sent
+2bec alerts notifications --held --period last30d        # held as false positives instead
 2bec alerts create @alert.json                       # JSON body; needs alerts:write
 2bec alerts edit <alert> '{"active": false}' --if-match <etag>
 2bec alerts delete <alert> / duplicate <alert>

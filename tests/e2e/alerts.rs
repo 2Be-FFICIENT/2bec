@@ -183,6 +183,72 @@ async fn notifications_sends_canonical_filters() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn notifications_held_lists_the_alerts_not_sent() {
+    let server = MockServer::start().await;
+    let items = serde_json::json!([
+        {"id": "h1", "heldAt": "2026-10-12T08:00:00+02:00", "scenario": scenario(),
+         "run": {"id": "55555555-5555-4555-8555-555555555555", "startedAt": "2026-10-12T07:59:00+02:00"},
+         "channel": "sms", "trigger": "unavailability", "alert": "Login down", "group": "On call",
+         "recipients": 3, "confidence": 1, "tagged": true, "sentAnywayAt": null},
+        {"id": "h2", "heldAt": "2026-10-11T22:00:00+02:00", "scenario": scenario(), "run": null,
+         "channel": "mail", "trigger": "unavailability", "alert": "Login down", "group": "On call",
+         "recipients": 1, "confidence": null, "tagged": false,
+         "sentAnywayAt": "2026-10-11T22:30:00+02:00"}
+    ]);
+    Mock::given(method("GET"))
+        .and(path("/v2/notifications/held"))
+        .and(query_param("scenario", SCENARIO))
+        .and(query_param("period", "last30d"))
+        .and(query_param("channel", "sms"))
+        .and(query_param("limit", "50"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "items": items, "next": null, "total": 2
+        })))
+        .expect(2)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+    let args = [
+        "alerts",
+        "notifications",
+        "--held",
+        "--scenario",
+        SCENARIO,
+        "--period",
+        "last30d",
+        "--channel",
+        "SMS",
+    ];
+
+    cmd(&server, &dir)
+        .args(args)
+        .assert()
+        .success()
+        .stdout(predicate::str::starts_with(
+            "HELD\tSCENARIO\tTRIGGER\tCHANNEL\tALERT\tGROUP\tRECIPIENTS\tCONFIDENCE\tTAGGED\tSENT ANYWAY\n",
+        ))
+        .stdout(predicate::str::contains(
+            "2026-10-12 08:00\tLogin\tunavailability\tsms\tLogin down\tOn call\t3\t1/5\tyes\t-\n",
+        ))
+        .stdout(predicate::str::contains(
+            "2026-10-11 22:00\tLogin\tunavailability\tmail\tLogin down\tOn call\t1\t-\tno\t2026-10-11 22:30\n",
+        ));
+
+    let out = cmd(&server, &dir)
+        .args(args)
+        .arg("--json")
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        items
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn create_posts_the_body_with_an_idempotency_key() {
     let server = MockServer::start().await;
     let body = serde_json::json!({"name": "Checkout down", "group": GROUP,

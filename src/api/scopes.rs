@@ -33,6 +33,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("POST", "v2/alerts/{}:duplicate", "alerts:write"),
     ("POST", "v2/alerts:test", "alerts:write"),
     ("GET", "v2/notifications", "alerts:read"),
+    ("GET", "v2/notifications/held", "alerts:read"),
     ("GET", "v2/alert-channels", "alerts:read"),
     ("GET", "v2/alert-groups", "alerts:read"),
     ("POST", "v2/alert-groups", "alerts:write"),
