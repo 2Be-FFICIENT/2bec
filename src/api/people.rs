@@ -148,6 +148,24 @@ pub struct SecuritySettings {
     pub without_email_count: i64,
 }
 
+/// `GET /v2/users/{id}/two-factor`: a user's strong authentication as the
+/// sign-in service sees it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserTwoFactor {
+    /// The space's policy asks it of them.
+    pub required_by_space: bool,
+    /// They turned a verification on themselves.
+    pub enabled_by_user: bool,
+    pub authenticator: bool,
+    pub email: bool,
+    pub sms: bool,
+    pub passkeys: i64,
+    pub recovery_codes_left: i64,
+    /// While too many wrong codes hold the verification.
+    pub locked_until: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

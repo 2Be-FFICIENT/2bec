@@ -185,6 +185,65 @@ async fn users_get_prints_the_sign_in_details() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn users_two_factor_prints_what_the_user_set_up() {
+    let server = MockServer::start().await;
+    let state = serde_json::json!({
+        "requiredBySpace": true, "enabledByUser": false, "authenticator": true, "email": false,
+        "sms": true, "passkeys": 2, "recoveryCodesLeft": 8,
+        "lockedUntil": "2026-10-03T07:15:00+02:00"
+    });
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/users/{USER}/two-factor")))
+        .respond_with(ResponseTemplate::new(200).set_body_json(state.clone()))
+        .expect(2)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path(format!("/v2/users/{PROFILE}/two-factor")))
+        .respond_with(problem("scope-missing", 403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args(["users", "two-factor", USER])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Asked by the space:  yes\n"))
+        .stdout(predicate::str::contains("Turned on by them:   no\n"))
+        .stdout(predicate::str::contains("Authenticator app:   yes\n"))
+        .stdout(predicate::str::contains("Codes by SMS:        yes\n"))
+        .stdout(predicate::str::contains("Passkeys:            2\n"))
+        .stdout(predicate::str::contains("Recovery codes left: 8\n"))
+        .stdout(predicate::str::contains(
+            "Locked until:        2026-10-03 07:15\n",
+        ));
+    let out = cmd(&server, &dir)
+        .args(["users", "two-factor", USER, "--json"])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&out).unwrap(),
+        state
+    );
+
+    cmd(&server, &dir)
+        .args(["users", "two-factor", PROFILE])
+        .assert()
+        .code(3)
+        .stderr(predicate::str::contains("users:read"));
+    cmd(&server, &dir)
+        .args(["users", "two-factor", "alice"])
+        .assert()
+        .code(1)
+        .stderr(predicate::str::contains("user id must be a GUID"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn profiles_list_and_get() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
