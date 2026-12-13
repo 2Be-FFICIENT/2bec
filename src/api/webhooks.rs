@@ -4,17 +4,21 @@ use serde::{Deserialize, Serialize};
 
 /// The event kinds a webhook subscribes to, as `GET /v2/webhook-events`
 /// lists them; checked locally before a write so a typo never reaches the API.
-pub const EVENTS: [&str; 10] = [
+pub const EVENTS: [&str; 14] = [
     "run.failed",
     "run.recovered",
     "incident.opened",
     "incident.closed",
     "alert.sent",
+    "alert.held",
     "interruption.started",
     "interruption.ended",
     "pause.started",
     "pause.ended",
     "report.delivered",
+    "run-request.completed",
+    "social-signals.published",
+    "data-export.completed",
 ];
 
 /// Delivery statuses the list filter accepts.
