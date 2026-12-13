@@ -121,8 +121,25 @@ enum Command {
     Webhooks(commands::webhooks::WebhooksArgs),
 }
 
+/// Stack of the thread the CLI runs on. Building and walking the command
+/// tree (parsing, help, completions, manual pages) nests deeply, and an
+/// unoptimized build needs close to the 1 MiB a main thread gets on Windows.
+const STACK_BYTES: usize = 8 * 1024 * 1024;
+
+fn main() -> ExitCode {
+    match std::thread::Builder::new()
+        .name("main".into())
+        .stack_size(STACK_BYTES)
+        .spawn(cli_main)
+    {
+        // A panic already printed its message; 101 is Rust's own exit code for one.
+        Ok(worker) => worker.join().unwrap_or(ExitCode::from(101)),
+        Err(_) => cli_main(),
+    }
+}
+
 #[tokio::main]
-async fn main() -> ExitCode {
+async fn cli_main() -> ExitCode {
     reset_sigpipe();
     #[cfg(windows)]
     upgrade::replace::remove_leftover();
