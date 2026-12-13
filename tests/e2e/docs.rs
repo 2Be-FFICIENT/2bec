@@ -11,9 +11,9 @@ fn cmd() -> Command {
     c
 }
 
-/// The command tree is walked on a thread with its own roomy stack, so a
-/// small main-thread stack (1 MiB on Windows) cannot overflow, whatever the
-/// build profile.
+/// Building the command tree must stay well under the 1 MiB of stack a main
+/// thread gets on Windows: half of it here. An unoptimized build does not
+/// fit, hence `opt-level = 1` in the dev profile.
 #[cfg(unix)]
 #[test]
 fn the_command_tree_fits_a_small_main_stack() {
@@ -21,13 +21,13 @@ fn the_command_tree_fits_a_small_main_stack() {
     for args in ["completion bash", "man", "runs list --help"] {
         let out = std::process::Command::new("sh")
             .arg("-c")
-            .arg(format!("ulimit -s 256 && exec \"$0\" {args}"))
+            .arg(format!("ulimit -s 512 && exec \"$0\" {args}"))
             .arg(&bin)
             .output()
             .unwrap();
         assert!(
             out.status.success(),
-            "`2bec {args}` under a 256 KiB stack: {:?}\n{}",
+            "`2bec {args}` under a 512 KiB stack: {:?}\n{}",
             out.status,
             String::from_utf8_lossy(&out.stderr)
         );

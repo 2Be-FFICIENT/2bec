@@ -31,8 +31,13 @@ toml = "1.1.8"
 
 # Line tables are enough for readable backtraces and cut link time and the
 # CI cache size; full debug info is one `CARGO_PROFILE_DEV_DEBUG=2` away.
+#
+# Unoptimized, building clap's command tree takes close to the 1 MiB of stack
+# a main thread gets on Windows, and overflows as commands are added. A
+# light optimization reuses the stack slots: about a sixth of that.
 [profile.dev]
 debug = "line-tables-only"
+opt-level = 1
 
 [profile.release]
 opt-level = 3
