@@ -19,8 +19,10 @@ use crate::output::{OutputArgs, Table, or_dash, short_time};
 Every webhook command needs the scope webhooks:write. A webhook reads with
 the key that created it: that key's access profile decides the scenarios the
 events cover and its scopes the events it may carry (run.* and incident.*
-need runs:read, alert.sent alerts:read, interruption.* and pause.*
-planning:read, report.delivered reports:read).")]
+need runs:read, alert.* alerts:read, interruption.* and pause.*
+planning:read, report.delivered reports:read, run-request.completed
+runs:request, social-signals.published metrics:read, data-export.completed
+exports:read).")]
 pub struct WebhooksArgs {
     #[command(subcommand)]
     command: WebhooksCommand,
@@ -719,6 +721,27 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("400")
+        );
+    }
+
+    #[test]
+    fn the_newer_events_are_known_and_keep_the_catalog_order() {
+        assert_eq!(
+            check_events(&[
+                "data-export.completed".into(),
+                "social-signals.published".into(),
+                "run-request.completed".into(),
+                "alert.held".into(),
+                "alert.sent".into(),
+            ])
+            .unwrap(),
+            [
+                "alert.sent",
+                "alert.held",
+                "run-request.completed",
+                "social-signals.published",
+                "data-export.completed"
+            ]
         );
     }
 

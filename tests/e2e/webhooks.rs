@@ -203,6 +203,45 @@ async fn create_sends_a_canonical_body_and_prints_the_secret_once() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn create_accepts_the_newer_events() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/v2/webhooks"))
+        .and(body_json(serde_json::json!({
+            "url": "https://ops.example.com/2be",
+            "events": ["alert.held", "run-request.completed", "social-signals.published",
+                       "data-export.completed"],
+            "active": true
+        })))
+        .respond_with(
+            ResponseTemplate::new(201)
+                .set_body_json(serde_json::json!({"webhook": webhook(), "secret": "whsec_abc"})),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    cmd(&server, &dir)
+        .args([
+            "webhooks",
+            "create",
+            "--url",
+            "https://ops.example.com/2be",
+            "--event",
+            "data-export.completed",
+            "--event",
+            "social-signals.published",
+            "--event",
+            "run-request.completed",
+            "--event",
+            "alert.held",
+        ])
+        .assert()
+        .success();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn create_rejects_bad_input_locally() {
     let server = MockServer::start().await;
     let dir = TempDir::new().unwrap();

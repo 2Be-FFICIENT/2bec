@@ -34,6 +34,7 @@ changed (403 `not-own-report`). Reads need `reports:read`, writes and
 2bec webhooks events                                 # the event kinds and the scope each needs
 2bec webhooks list / get <webhook>                   # state, key, last delivery, ETag
 2bec webhooks create --url https://… --event run.failed --event incident.opened
+2bec webhooks create --url https://… --event run-request.completed   # a triggered run reached its end
 2bec webhooks edit <webhook> --active false --if-match <etag>
 2bec webhooks edit <webhook> --event alert.sent --description "PagerDuty"   # events: whole list
 2bec webhooks delete <webhook>                       # alias rm
