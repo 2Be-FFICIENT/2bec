@@ -6,6 +6,7 @@ mod auth;
 mod availability;
 mod common;
 mod config;
+mod data_exports;
 mod docs;
 mod governance;
 mod incidents;

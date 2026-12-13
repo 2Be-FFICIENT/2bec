@@ -133,6 +133,7 @@ lists the actions.
 | `robot-addresses` | The IP addresses the robots reach your services from, to allow in a firewall |
 | `variables` | Runtime variables: the named values the alert hooks receive |
 | `reports` | Saved reports, their data and PDFs, scheduled e-mails and deliveries |
+| `data-exports` | Data exports: the files a script writes on a schedule, their runs and files |
 | `webhooks` | Webhooks: subscriptions of your URLs to events, secrets, deliveries |
 | `users` | The users of the space, their roles and access profile |
 | `profiles` | Access profiles: which scenario groups the users see |

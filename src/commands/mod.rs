@@ -7,6 +7,7 @@ pub mod availability;
 pub mod badges;
 pub mod comments;
 pub mod config;
+pub mod data_exports;
 pub mod docs;
 pub mod incidents;
 pub mod interruptions;
