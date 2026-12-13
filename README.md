@@ -125,6 +125,7 @@ lists the actions.
 | `alerts` | Alert configurations, recipients, suspensions and the alerts sent |
 | `neutralizations` | Set runs apart from the indicators, and undo it |
 | `interruptions` | Planned non-observation windows and rules |
+| `social-signals` | The social signals synthesis: its published editions, as text or PDF |
 | `planning` | Timeline, emergency stop and dated notes on the scenarios |
 | `comments` | The team's comments on the runs, across scenarios |
 | `tags` | Tags a run may carry: the space's own, the robots' and the platform's |
