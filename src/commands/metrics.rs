@@ -146,26 +146,41 @@ ratings received: its score and total are what the store displays."
         #[command(flatten)]
         output: OutputArgs,
     },
-    /// Download a dashboard as the page prints it: availability, response-times or voice-quality
+    /// Download a dashboard as the page prints it: availability, response-times, voice-quality or social
     #[command(after_help = "\
 Examples:
   2bec metrics pdf availability --period lastMonth -o sla.pdf
   2bec metrics pdf response-times --scenario 7f3c... --stat p50 --lang fr
   2bec metrics pdf voice-quality -o - | lp
+  2bec metrics pdf social --period last30d --no-ratings -o social.pdf
 
 Same selection, period and caps as the matching read. A response-times or
 voice-quality PDF naming one scenario shows it down to its steps or calls.
 --stat (response-times only) is p85, p50, mean or max; --lang fr or en;
 --planning (repeatable) adds monitoringEvent, plannedInterruption or
-scriptVersion annotations. Needs reports:read.")]
+scriptVersion annotations (not on the social PDF). Needs reports:read.
+
+The social PDF also takes --interval as `metrics social` does. It carries the
+daily AI analysis (periods of 31 days at most; a period not read yet can
+take up to a minute, raise --timeout) and the store ratings of the rated
+apps; --no-analysis and --no-ratings leave them out.")]
     Pdf {
-        /// Dashboard: availability, response-times or voice-quality
+        /// Dashboard: availability, response-times, voice-quality or social
         dashboard: String,
         #[command(flatten)]
         selection: Selection,
         /// Statistic of a response-times PDF: p85, p50, mean or max
         #[arg(long, value_name = "STAT")]
         stat: Option<String>,
+        /// Social PDF: bucket length in minutes: 10, 15, 30, 60, 120 or 240
+        #[arg(long, value_name = "MINUTES")]
+        interval: Option<u32>,
+        /// Social PDF: leave the daily AI analysis out
+        #[arg(long)]
+        no_analysis: bool,
+        /// Social PDF: leave the store ratings out
+        #[arg(long)]
+        no_ratings: bool,
         #[command(flatten)]
         pdf: PdfArgs,
         /// Destination file; `-` for stdout [default: <dashboard>.pdf]
@@ -175,10 +190,11 @@ scriptVersion annotations. Needs reports:read.")]
 }
 
 /// The dashboards with a PDF and the scenario cap of each.
-const DASHBOARDS: [(&str, usize); 3] = [
+const DASHBOARDS: [(&str, usize); 4] = [
     ("availability", 100),
     ("response-times", 15),
     ("voice-quality", 20),
+    ("social", 30),
 ];
 
 /// The period flags every metrics read takes.
@@ -275,6 +291,9 @@ pub async fn run(ctx: &Context, args: MetricsArgs) -> Result<()> {
             dashboard,
             selection,
             stat,
+            interval,
+            no_analysis,
+            no_ratings,
             pdf,
             output,
         } => {
@@ -294,7 +313,24 @@ pub async fn run(ctx: &Context, args: MetricsArgs) -> Result<()> {
                     canonical("--stat", &s, &crate::api::reports::RESPONSE_TIME_STATS)?,
                 ));
             }
-            query.extend(pdf.query()?);
+            let extra = pdf.query()?;
+            if dashboard == "social" {
+                if extra.iter().any(|(k, _)| *k == "planningKinds") {
+                    bail!("--planning does not apply to the social PDF");
+                }
+                if let Some(i) = interval {
+                    query.push(("interval", social_interval(i)?.to_string()));
+                }
+                if no_analysis {
+                    query.push(("analysis", "off".into()));
+                }
+                if no_ratings {
+                    query.push(("ratings", "off".into()));
+                }
+            } else if interval.is_some() || no_analysis || no_ratings {
+                bail!("--interval, --no-analysis and --no-ratings only apply to the social PDF");
+            }
+            query.extend(extra);
             let target = output.unwrap_or_else(|| format!("{dashboard}.pdf"));
             super::download_to_with(
                 &ctx.client()?,
@@ -626,17 +662,7 @@ async fn social(
 ) -> Result<()> {
     let mut query = selection.query(30)?;
     if let Some(i) = interval {
-        if !metrics::SOCIAL_INTERVALS.contains(&i) {
-            bail!(
-                "--interval must be one of {}",
-                metrics::SOCIAL_INTERVALS
-                    .iter()
-                    .map(u32::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            );
-        }
-        query.push(("interval", i.to_string()));
+        query.push(("interval", social_interval(i)?.to_string()));
     }
     if events || !stars.is_empty() {
         query.push(("include", "events".into()));
@@ -770,6 +796,21 @@ async fn social(
         tbl.print();
     }
     Ok(())
+}
+
+/// A bucket length the social dashboard accepts.
+fn social_interval(minutes: u32) -> Result<u32> {
+    if !metrics::SOCIAL_INTERVALS.contains(&minutes) {
+        bail!(
+            "--interval must be one of {}",
+            metrics::SOCIAL_INTERVALS
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+    }
+    Ok(minutes)
 }
 
 /// `--stars` as the API's comma list, each star once and in order; `None`

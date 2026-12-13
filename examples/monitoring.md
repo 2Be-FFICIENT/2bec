@@ -14,6 +14,7 @@ Metrics, alerts, neutralizations, incidents, interruptions and planning.
 2bec metrics social-analysis                         # daily AI reading: issues and keywords
 2bec metrics social-ratings --period last30d         # store score, its move, ratings received
 2bec metrics pdf availability --period lastMonth -o sla.pdf   # also response-times, voice-quality
+2bec metrics pdf social --period last30d -o social.pdf        # posts, AI analysis, store ratings
 ```
 
 Every read takes `--from/--to`, `--period` and `--tz` like `runs list`, and
