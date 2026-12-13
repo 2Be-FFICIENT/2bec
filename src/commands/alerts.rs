@@ -7,8 +7,9 @@ use clap::{Args, Subcommand};
 use super::Context;
 use super::runs::ensure_guid;
 use crate::api::alerts::{
-    self, Alert, Channel, Group, GroupWrite, Notification, RecipientEntry, RecipientMuted,
-    StepWrite, StepsWrite, StepsWritten, Suspensions, TestSent, TestWrite, Window, WindowWrite,
+    self, Alert, Channel, Group, GroupWrite, HeldNotification, Notification, RecipientEntry,
+    RecipientMuted, StepWrite, StepsWrite, StepsWritten, Suspensions, TestSent, TestWrite, Window,
+    WindowWrite,
 };
 use crate::api::page::{Fetch, Page, fetch_items};
 use crate::http::WriteOptions;
@@ -40,12 +41,21 @@ Examples:
   2bec alerts notifications --period today
   2bec alerts notifications --scenario 7f3c... --channel sms --period last30d
   2bec alerts notifications --trigger restoration --all --json
+  2bec alerts notifications --held --period last30d     # held as false positives, not sent
 
 Channels: mail, sms, voice, hook, signal, push, snmp, other.
 Triggers: unavailability, responseTime, restoration, other.
 Periods: last24h, last7d, last30d, today, yesterday, thisWeek, lastWeek,
-thisMonth, lastMonth. A range spans at most 366 days.")]
+thisMonth, lastMonth. A range spans at most 366 days.
+
+--held lists instead the failure alerts held because Opale read the failure
+as a false positive (the space's policy), with its confidence from 0 (likely
+a false positive) to 5, whether the run was tagged false-positive, and when
+an Alert Admin sent the alert anyway. The same filters apply.")]
     Notifications {
+        /// List the alerts held as false positives instead of the alerts sent
+        #[arg(long)]
+        held: bool,
         /// Only alerts about this scenario id (repeatable)
         #[arg(long = "scenario", value_name = "ID")]
         scenarios: Vec<String>,
@@ -402,6 +412,7 @@ pub async fn run(ctx: &Context, args: AlertsArgs) -> Result<()> {
         AlertsCommand::List { output } => list(ctx, output).await,
         AlertsCommand::Get { id, output } => get(ctx, &id, output).await,
         AlertsCommand::Notifications {
+            held,
             scenarios,
             from,
             to,
@@ -428,7 +439,11 @@ pub async fn run(ctx: &Context, args: AlertsArgs) -> Result<()> {
                 group,
                 search,
             };
-            notifications(ctx, &filter, limit, all, output).await
+            if held {
+                held_notifications(ctx, &filter, limit, all, output).await
+            } else {
+                notifications(ctx, &filter, limit, all, output).await
+            }
         }
         AlertsCommand::Channels { output } => channels(ctx, output).await,
         AlertsCommand::Create { body, output } => create(ctx, &body, output).await,
@@ -1396,6 +1411,62 @@ async fn notifications(
     {
         eprintln!(
             "Showing {} of {total} notifications; use --limit or --all for more",
+            page.items.len()
+        );
+    }
+    Ok(())
+}
+
+async fn held_notifications(
+    ctx: &Context,
+    filter: &NotificationFilter,
+    limit: u64,
+    all: bool,
+    out: OutputArgs,
+) -> Result<()> {
+    let query = filter.query()?;
+    if !all && limit == 0 {
+        bail!("--limit must be at least 1");
+    }
+    let fetch = if all { Fetch::All } else { Fetch::Limit(limit) };
+    let page =
+        fetch_items::<HeldNotification>(&ctx.client()?, "v2/notifications/held", &query, fetch)
+            .await?;
+    out.print(&page.items, "No alert held in this period", || {
+        let mut t = Table::new([
+            "HELD",
+            "SCENARIO",
+            "TRIGGER",
+            "CHANNEL",
+            "ALERT",
+            "GROUP",
+            "RECIPIENTS",
+            "CONFIDENCE",
+            "TAGGED",
+            "SENT ANYWAY",
+        ]);
+        for n in &page.items {
+            t.row([
+                short_time(&n.held_at),
+                n.scenario.name.clone(),
+                n.trigger.clone(),
+                n.channel.clone(),
+                n.alert.clone(),
+                n.group.clone(),
+                n.recipients.to_string(),
+                n.confidence.map_or("-".into(), |c| format!("{c}/5")),
+                if n.tagged { "yes" } else { "no" }.to_string(),
+                n.sent_anyway_at.as_deref().map_or("-".into(), short_time),
+            ]);
+        }
+        t
+    })?;
+    if !out.wants_json()
+        && let Some(total) = page.total
+        && (total as usize) > page.items.len()
+    {
+        eprintln!(
+            "Showing {} of {total} held alerts; use --limit or --all for more",
             page.items.len()
         );
     }
