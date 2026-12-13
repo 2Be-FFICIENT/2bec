@@ -2,60 +2,99 @@
 
 `2bec` is licensed under the Apache License 2.0 (see `LICENSE`). The release binary statically links the Rust crates listed below. Each crate is used under the license shown in the **Used under** column; where a crate is offered under a choice of licenses, that column records the one elected for this distribution. Copyright holders are reproduced from the license files shipped with each crate.
 
-Dev-only dependencies (test harnesses, mock servers) are not part of the shipped binary and are not listed. This file was produced from `cargo metadata` and `cargo tree -e normal` for `x86_64-unknown-linux-gnu`; regenerate it when `Cargo.lock` changes.
+Dev-only dependencies (test harnesses, mock servers) are not part of the shipped binary and are not listed. This file was produced from `cargo metadata` and `cargo tree -e normal` for the six release targets built with `--features keyring`, so a crate listed here may be linked on some platforms only; regenerate it when `Cargo.lock` changes.
 
 ## Crates
 
 | Crate | Version | Declared license | Used under | Source |
 |---|---|---|---|---|
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/oyvindln/adler2> |
+| aes | 0.9.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/block-ciphers> |
+| aho-corasick | 1.1.5 | Unlicense OR MIT | MIT | <https://github.com/BurntSushi/aho-corasick> |
 | anstream | 1.0.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
 | anstyle | 1.0.14 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
 | anstyle-parse | 1.0.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
 | anstyle-query | 1.1.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
-| anyhow | 1.0.104 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/anyhow> |
+| anstyle-wincon | 3.0.11 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
+| anyhow | 1.0.105 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/anyhow> |
+| apple-native-keyring-store | 1.0.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/apple-native-keyring-store.git> |
+| async-broadcast | 0.7.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/smol-rs/async-broadcast> |
+| async-channel | 2.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-channel> |
 | async-compression | 0.4.50 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/Nullus157/async-compression> |
+| async-executor | 1.14.1 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-executor> |
+| async-io | 2.6.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-io> |
+| async-lock | 3.4.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-lock> |
+| async-process | 2.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-process> |
+| async-recursion | 1.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dcchut/async-recursion> |
+| async-signal | 0.2.14 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-signal> |
+| async-task | 4.7.1 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/async-task> |
+| async-trait | 0.1.92 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/async-trait> |
 | atomic-waker | 1.1.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/atomic-waker> |
 | aws-lc-rs | 1.18.1 | ISC AND (Apache-2.0 OR ISC) | ISC AND (Apache-2.0 OR ISC) | <https://github.com/aws/aws-lc-rs> |
 | aws-lc-sys | 0.45.0 | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) | ISC AND (Apache-2.0 OR ISC) AND Apache-2.0 AND MIT AND BSD-3-Clause AND (Apache-2.0 OR ISC OR MIT) AND (Apache-2.0 OR ISC OR MIT-0) | <https://github.com/aws/aws-lc-rs> |
-| base64 | 0.22.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/marshallpierce/rust-base64> |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/marshallpierce/rust-base64> |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/bitflags/bitflags> |
 | block-buffer | 0.12.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
+| block-padding | 0.4.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
+| blocking | 1.7.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/blocking> |
+| byteorder | 1.5.0 | Unlicense OR MIT | MIT | <https://github.com/BurntSushi/byteorder> |
 | bytes | 1.12.1 | MIT | MIT | <https://github.com/tokio-rs/bytes> |
+| cbc | 0.2.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/block-modes> |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/cfg-if> |
-| clap | 4.6.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
-| clap_builder | 4.6.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
-| clap_derive | 4.6.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| cipher | 0.5.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/traits> |
+| clap | 4.6.10 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| clap_builder | 4.6.10 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| clap_complete | 4.6.12 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| clap_derive | 4.6.9 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
 | clap_lex | 1.1.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| clap_mangen | 0.3.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/clap-rs/clap> |
+| cmov | 0.5.4 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | colorchoice | 1.0.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/anstyle.git> |
 | compression-codecs | 0.4.45 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/Nullus157/async-compression> |
 | compression-core | 0.4.33 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/Nullus157/async-compression> |
+| concurrent-queue | 2.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/concurrent-queue> |
 | const-oid | 0.10.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/formats> |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | Apache-2.0 | <https://codeberg.org/cesarb/constant_time_eq> |
+| core-foundation | 0.10.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/core-foundation-rs> |
+| core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/core-foundation-rs> |
+| cpubits | 0.1.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | crc32fast | 1.5.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/srijs/rust-crc32fast> |
+| crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/crossbeam-rs/crossbeam> |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/traits> |
+| ctutils | 0.4.8 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | digest | 0.11.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/traits> |
 | dirs | 7.0.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://codeberg.org/dirs/dirs-rs> |
 | dirs-sys | 0.5.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dirs-dev/dirs-sys-rs> |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/yaahc/displaydoc> |
 | encoding_rs | 0.8.35 | (Apache-2.0 OR MIT) AND BSD-3-Clause | (Apache-2.0 OR MIT) AND BSD-3-Clause | <https://github.com/hsivonen/encoding_rs> |
-| filetime | 0.2.29 | MIT/Apache-2.0 | Apache-2.0 | <https://github.com/alexcrichton/filetime> |
+| endi | 1.1.1 | MIT | MIT | <https://github.com/zeenix/endi> |
+| enumflags2 | 0.7.12 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/meithecatte/enumflags2> |
+| enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/meithecatte/enumflags2> |
 | equivalent | 1.0.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/indexmap-rs/equivalent> |
-| flate2 | 1.1.10 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/flate2-rs> |
-| fnv | 1.0.7 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/servo/rust-fnv> |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url> |
+| errno | 0.3.14 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/lambda-fairy/rust-errno> |
+| event-listener | 5.4.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/event-listener> |
+| event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/event-listener-strategy> |
+| fastrand | 2.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/fastrand> |
+| filetime | 0.2.29 | MIT/Apache-2.0 | Apache-2.0 | <https://github.com/alexcrichton/filetime> |
+| flate2 | 1.1.11 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/flate2-rs> |
+| fnv | 1.0.7 | Apache-2.0 / MIT | MIT | <https://github.com/servo/rust-fnv> |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url> |
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
 | futures-core | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
+| futures-io | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
+| futures-lite | 2.6.1 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/futures-lite> |
+| futures-macro | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
 | futures-sink | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
 | futures-task | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
 | futures-util | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
-| getrandom | 0.2.17 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-random/getrandom> |
-| getrandom | 0.3.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-random/getrandom> |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-random/getrandom> |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-random/getrandom> |
 | h2 | 0.4.20 | MIT | MIT | <https://github.com/hyperium/h2> |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/hashbrown> |
 | heck | 0.5.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/withoutboats/heck> |
+| hex | 0.4.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/KokaKiwi/rust-hex> |
+| hkdf | 0.13.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/KDFs/> |
+| hmac | 0.13.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/MACs> |
 | http | 1.5.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/hyperium/http> |
 | http-body | 1.1.0 | MIT | MIT | <https://github.com/hyperium/http-body> |
 | http-body-util | 0.1.5 | MIT | MIT | <https://github.com/hyperium/http-body> |
@@ -64,7 +103,6 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | hyper | 1.12.0 | MIT | MIT | <https://github.com/hyperium/hyper> |
 | hyper-rustls | 0.27.9 | Apache-2.0 OR ISC OR MIT | Apache-2.0 | <https://github.com/rustls/hyper-rustls> |
 | hyper-util | 0.1.21 | MIT | MIT | <https://github.com/hyperium/hyper-util> |
-| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/sunfishcode/linux-raw-sys> |
 | icu_collections | 2.3.0 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | icu_locale_core | 2.3.0 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | icu_normalizer | 2.3.0 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
@@ -75,44 +113,70 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | idna | 1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url/> |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/hsivonen/idna_adapter> |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/indexmap-rs/indexmap> |
+| inout | 0.2.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | ipnet | 2.12.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/krisprice/ipnet> |
 | is-docker | 0.2.0 | MIT | MIT | <https://github.com/TheLarkInn/is-docker> |
 | is-wsl | 0.4.0 | MIT | MIT | <https://github.com/TheLarkInn/is-wsl> |
 | is_terminal_polyfill | 1.70.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/polyfill-rs/is_terminal_polyfill> |
 | itoa | 1.0.18 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/itoa> |
-| libc | 0.2.190 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/libc> |
+| keyring | 4.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/keyring-rs> |
+| keyring-core | 1.0.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/keyring-core.git> |
+| libc | 0.2.191 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/libc> |
+| linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/sunfishcode/linux-raw-sys> |
 | litemap | 0.8.3 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | log | 0.4.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/log> |
 | memchr | 2.8.3 | Unlicense OR MIT | MIT | <https://github.com/BurntSushi/memchr> |
 | mime | 0.3.17 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/hyperium/mime> |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | Apache-2.0 | <https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide> |
 | mio | 1.2.4 | MIT | MIT | <https://github.com/tokio-rs/mio> |
+| num | 0.4.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num> |
+| num-bigint | 0.4.8 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-bigint> |
+| num-complex | 0.4.6 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-complex> |
+| num-integer | 0.1.47 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-integer> |
+| num-iter | 0.1.46 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-iter> |
+| num-rational | 0.4.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-rational> |
+| num-traits | 0.2.19 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-traits> |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/matklad/once_cell> |
-| open | 5.4.4 | MIT | MIT | <https://github.com/Byron/open-rs> |
+| once_cell_polyfill | 1.70.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/polyfill-rs/once_cell_polyfill> |
+| open | 5.4.5 | MIT | MIT | <https://github.com/Byron/open-rs> |
 | openssl-probe | 0.2.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rustls/openssl-probe> |
 | option-ext | 0.2.0 | MPL-2.0 | MPL-2.0 | <https://github.com/soc/option-ext.git> |
+| ordered-stream | 0.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/danieldg/ordered-stream> |
+| parking | 2.2.1 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/parking> |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url/> |
 | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/taiki-e/pin-project-lite> |
+| piper | 0.2.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/smol-rs/piper> |
+| polling | 3.11.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/polling> |
 | potential_utf | 0.1.6 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
+| proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/bkchr/proc-macro-crate> |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/proc-macro2> |
 | quote | 1.0.47 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/quote> |
+| regex | 1.13.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/regex> |
+| regex-automata | 0.4.18 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/regex> |
+| regex-syntax | 0.8.11 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/regex> |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/seanmonstar/reqwest> |
-| rpassword | 7.5.4 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rpassword> |
+| roff | 1.1.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/roff-rs> |
+| rpassword | 7.5.5 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rpassword> |
 | rtoolbox | 0.0.6 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rtoolbox> |
-| rustls | 0.23.45 | Apache-2.0 OR ISC OR MIT | Apache-2.0 | <https://github.com/rustls/rustls> |
+| rustix | 1.1.5 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/bytecodealliance/rustix> |
+| rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | Apache-2.0 | <https://github.com/rustls/rustls> |
 | rustls-native-certs | 0.8.4 | Apache-2.0 OR ISC OR MIT | Apache-2.0 | <https://github.com/rustls/rustls-native-certs> |
 | rustls-pki-types | 1.14.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rustls/pki-types> |
 | rustls-platform-verifier | 0.7.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rustls/rustls-platform-verifier> |
-| rustls-webpki | 0.103.15 | ISC | ISC | <https://github.com/rustls/webpki> |
-| rustix | 1.1.5 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/bytecodealliance/rustix> |
+| rustls-webpki | 0.103.16 | ISC | ISC | <https://github.com/rustls/webpki> |
 | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | Apache-2.0 | <https://github.com/dtolnay/ryu> |
-| serde | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/json> |
+| secret-service | 5.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/hwchen/secret-service-rs.git> |
+| security-framework | 3.7.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/kornelski/rust-security-framework> |
+| security-framework-sys | 2.17.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/kornelski/rust-security-framework> |
+| serde | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/serde> |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/serde-rs/json> |
+| serde_repr | 0.1.21 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/serde-repr> |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
-| serde_urlencoded | 0.7.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/nox/serde_urlencoded> |
-| sha2 | 0.11.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/hashes> |
+| serde_urlencoded | 0.7.1 | MIT/Apache-2.0 | Apache-2.0 | <https://github.com/nox/serde_urlencoded> |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/hashes> |
+| signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/vorner/signal-hook> |
 | simd-adler32 | 0.3.10 | MIT | MIT | <https://github.com/mcountryman/simd-adler32> |
 | slab | 0.4.12 | MIT | MIT | <https://github.com/tokio-rs/slab> |
 | smallvec | 1.16.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-smallvec> |
@@ -120,52 +184,77 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/storyyeller/stable_deref_trait> |
 | strsim | 0.11.1 | MIT | MIT | <https://github.com/rapidfuzz/strsim-rs> |
 | subtle | 2.6.1 | BSD-3-Clause | BSD-3-Clause | <https://github.com/dalek-cryptography/subtle> |
-| syn | 3.0.8 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/syn> |
-| tar | 0.4.46 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/composefs/tar-rs> |
+| syn | 2.0.119 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/syn> |
+| syn | 3.0.10 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/syn> |
 | sync_wrapper | 1.0.2 | Apache-2.0 | Apache-2.0 | <https://github.com/Actyx/sync_wrapper> |
 | synstructure | 0.14.0 | MIT | MIT | <https://github.com/mystor/synstructure> |
+| tar | 0.4.46 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/composefs/tar-rs> |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
 | tinystr | 0.8.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
-| tokio | 1.53.2 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
+| tokio | 1.54.1 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
 | tokio-macros | 2.7.2 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
 | tokio-rustls | 0.26.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rustls/tokio-rustls> |
 | tokio-util | 0.7.18 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
-| toml | 1.1.8+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
+| toml | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
 | toml_datetime | 1.1.2+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
+| toml_edit | 0.25.17+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
 | toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
-| toml_writer | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
+| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/toml-rs/toml> |
 | tower | 0.5.3 | MIT | MIT | <https://github.com/tower-rs/tower> |
 | tower-http | 0.6.11 | MIT | MIT | <https://github.com/tower-rs/tower-http> |
 | tower-layer | 0.3.3 | MIT | MIT | <https://github.com/tower-rs/tower> |
 | tower-service | 0.3.3 | MIT | MIT | <https://github.com/tower-rs/tower> |
 | tracing | 0.1.44 | MIT | MIT | <https://github.com/tokio-rs/tracing> |
+| tracing-attributes | 0.1.31 | MIT | MIT | <https://github.com/tokio-rs/tracing> |
 | tracing-core | 0.1.36 | MIT | MIT | <https://github.com/tokio-rs/tracing> |
 | try-lock | 0.2.5 | MIT | MIT | <https://github.com/seanmonstar/try-lock> |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/chipsenkbeil/typed-path> |
 | typenum | 1.20.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/paholg/typenum> |
 | unicode-ident | 1.0.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | (MIT OR Apache-2.0) AND Unicode-3.0 | <https://github.com/dtolnay/unicode-ident> |
 | untrusted | 0.9.0 | ISC | ISC | <https://github.com/briansmith/untrusted> |
-| url | 2.5.8 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url> |
+| url | 2.5.9 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url> |
 | utf8_iter | 1.0.4 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/hsivonen/utf8_iter> |
 | utf8parse | 0.2.2 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/alacritty/vte> |
+| uuid | 1.28.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/uuid-rs/uuid> |
 | want | 0.3.2 | MIT | MIT | <https://github.com/seanmonstar/want> |
+| windows-link | 0.2.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
+| windows-native-keyring-store | 1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/windows-native-keyring-store.git> |
+| windows-sys | 0.61.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | winnow | 1.0.4 | MIT | MIT | <https://github.com/winnow-rs/winnow> |
 | writeable | 0.6.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | xattr | 1.6.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/Stebalien/xattr> |
 | yoke | 0.8.3 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | yoke-derive | 0.8.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
+| zbus | 5.19.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zbus-secret-service-keyring-store | 1.0.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git> |
+| zbus_macros | 5.19.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zbus_names | 4.3.4 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zcheapstr | 1.1.0 | MIT | MIT | <https://github.com/z-galaxy/zcheapstr/> |
 | zerofrom | 0.1.8 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zeroize | 1.9.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/utils> |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | zerotrie | 0.2.5 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zerovec | 0.11.8 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zerovec-derive | 0.11.6 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
+| zip | 9.9.0 | MIT | MIT | <https://github.com/zip-rs/zip2> |
 | zmij | 1.0.23 | MIT | MIT | <https://github.com/dtolnay/zmij> |
+| zvariant | 5.15.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zvariant_derive | 5.15.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zvariant_utils | 4.2.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 
 ## Copyright notices
 
 **adler2 2.0.1**  
 Copyright (C) Jonas Schievink <jonasschievink@gmail.com>
+
+**aes 0.9.3**  
+Copyright (c) 2018-2024 The RustCrypto Project Developers  
+Copyright (c) 2018 Artyom Pavlov
+
+**aho-corasick 1.1.5**  
+Copyright (c) 2015 Andrew Gallant
 
 **anstream 1.0.0**  
 Copyright (c) Individual contributors
@@ -178,6 +267,16 @@ Copyright (c) Individual contributors
 
 **anstyle-query 1.1.5**  
 Copyright (c) Individual contributors
+
+**anstyle-wincon 3.0.11**  
+Copyright (c) Individual contributors
+
+**apple-native-keyring-store 1.0.2**  
+Copyright (c) 2016 keyring Developers
+
+**async-broadcast 0.7.2**  
+Copyright 2020 Yoshua Wuyts  
+Copyright (c) 2020 Yoshua Wuyts
 
 **async-compression 0.4.50**  
 Copyright (c) 2018 the rustasync developers
@@ -202,9 +301,6 @@ Copyright (C) 2017 - 2025, Stephan Mueller <smueller@chronox.de>
 Copyright 2008 Google Inc  
 Copyright (c) The Go Authors. All rights reserved
 
-**base64 0.22.1**  
-Copyright (c) 2015 Alice Maz
-
 **base64 0.23.1**  
 Copyright (c) 2025 Alice Maz, Marshall Pierce
 
@@ -214,27 +310,51 @@ Copyright (c) 2014 The Rust Project Developers
 **block-buffer 0.12.1**  
 Copyright (c) 2018-2025 The RustCrypto Project Developers
 
+**block-padding 0.4.2**  
+Copyright (c) 2018-2025 The RustCrypto Project Developers
+
+**byteorder 1.5.0**  
+Copyright (c) 2015 Andrew Gallant
+
 **bytes 1.12.1**  
 Copyright (c) 2018 Carl Lerche
+
+**cbc 0.2.1**  
+Copyright (c) 2018-2022 RustCrypto Developers  
+Copyright (c) 2018 Artyom Pavlov
 
 **cfg-if 1.0.5**  
 Copyright (c) 2014 Alex Crichton
 
-**clap 4.6.7**  
+**cipher 0.5.2**  
+Copyright (c) 2016-2025 RustCrypto Developers
+
+**clap 4.6.10**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
-**clap_builder 4.6.7**  
+**clap_builder 4.6.10**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
-**clap_derive 4.6.7**  
+**clap_complete 4.6.12**  
+Copyright Individual contributors  
+Copyright (c) Individual contributors
+
+**clap_derive 4.6.9**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
 **clap_lex 1.1.1**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
+
+**clap_mangen 0.3.4**  
+Copyright Individual contributors  
+Copyright (c) Individual contributors
+
+**cmov 0.5.4**  
+Copyright (c) 2022-2026 The RustCrypto Project Developers
 
 **colorchoice 1.0.5**  
 Copyright (c) Individual contributors
@@ -248,14 +368,29 @@ Copyright (c) 2018 the rustasync developers
 **const-oid 0.10.2**  
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 
+**core-foundation 0.10.1**  
+Copyright (c) 2012-2013 Mozilla Foundation
+
+**core-foundation-sys 0.8.7**  
+Copyright (c) 2012-2013 Mozilla Foundation
+
+**cpubits 0.1.1**  
+Copyright (c) 2023-2026 The RustCrypto Project Developers
+
 **cpufeatures 0.3.1**  
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 
 **crc32fast 1.5.2**  
 Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
 
+**crossbeam-utils 0.8.23**  
+Copyright (c) 2019 The Crossbeam Project Developers
+
 **crypto-common 0.2.2**  
 Copyright (c) 2021-2026 RustCrypto Developers
+
+**ctutils 0.4.8**  
+Copyright (c) 2025-2026 The RustCrypto Project Developers
 
 **digest 0.11.3**  
 Copyright (c) 2017-2025 RustCrypto Developers  
@@ -271,19 +406,29 @@ Copyright (c) 2018-2019 dirs-rs contributors
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft)  
 Copyright Mozilla Foundation
 
+**enumflags2 0.7.12**  
+Copyright 2017-2023 Maik Klein, Maja Kądziołka  
+Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
+
+**enumflags2_derive 0.7.12**  
+Copyright (c) 2017 Maik Klein
+
 **equivalent 1.0.2**  
 Copyright (c) 2016--2023
+
+**errno 0.3.14**  
+Copyright (c) 2014 Chris Wong
 
 **filetime 0.2.29**  
 Copyright (c) 2014 Alex Crichton
 
-**flate2 1.1.10**  
+**flate2 1.1.11**  
 Copyright (c) 2014-2026 Alex Crichton
 
 **fnv 1.0.7**  
 Copyright (c) 2017 Contributors
 
-**form_urlencoded 1.2.2**  
+**form_urlencoded 1.2.3**  
 Copyright (c) 2013-2016 The rust-url developers
 
 **futures-channel 0.3.34**  
@@ -291,6 +436,18 @@ Copyright (c) 2016 Alex Crichton
 Copyright (c) 2017 The Tokio Authors
 
 **futures-core 0.3.34**  
+Copyright (c) 2016 Alex Crichton  
+Copyright (c) 2017 The Tokio Authors
+
+**futures-io 0.3.34**  
+Copyright (c) 2016 Alex Crichton  
+Copyright (c) 2017 The Tokio Authors
+
+**futures-lite 2.6.1**  
+Copyright (c) 2016 Alex Crichton  
+Copyright (c) 2017 The Tokio Authors
+
+**futures-macro 0.3.34**  
 Copyright (c) 2016 Alex Crichton  
 Copyright (c) 2017 The Tokio Authors
 
@@ -306,19 +463,11 @@ Copyright (c) 2017 The Tokio Authors
 Copyright (c) 2016 Alex Crichton  
 Copyright (c) 2017 The Tokio Authors
 
-**getrandom 0.2.17**  
-Copyright (c) 2018-2024 The rust-random Project Developers  
-Copyright (c) 2014 The Rust Project Developers
-
-**getrandom 0.3.4**  
-Copyright (c) 2018-2025 The rust-random Project Developers  
-Copyright (c) 2014 The Rust Project Developers
-
-**getrandom 0.4.3**  
+**getrandom 0.4.4**  
 Copyright (c) 2018-2026 The rust-random Project Developers  
 Copyright (c) 2014 The Rust Project Developers
 
-**h2 0.4.14**  
+**h2 0.4.20**  
 Copyright (c) 2017 h2 authors
 
 **hashbrown 0.17.1**  
@@ -326,6 +475,17 @@ Copyright (c) 2016 Amanieu d'Antras
 
 **heck 0.5.0**  
 Copyright (c) 2015 The Rust Project Developers
+
+**hex 0.4.3**  
+Copyright (c) 2013-2014 The Rust Project Developers  
+Copyright (c) 2015-2020 The rust-hex Developers
+
+**hkdf 0.13.0**  
+Copyright (c) 2015-2018 Vlad Filippov  
+Copyright (c) 2018-2021 RustCrypto Developers
+
+**hmac 0.13.0**  
+Copyright (c) 2017 Artyom Pavlov
 
 **http 1.5.0**  
 Copyright 2017 http-rs authors  
@@ -383,6 +543,10 @@ Copyright (c) The rust-url developers
 **indexmap 2.14.2**  
 Copyright (c) 2016--2017
 
+**inout 0.2.2**  
+Copyright (c) 2022-2025 The RustCrypto Project Developers  
+Copyright (c) 2022 Artyom Pavlov
+
 **ipnet 2.12.2**  
 Copyright 2017 Juniper Networks, Inc
 
@@ -395,8 +559,17 @@ Copyright (c) 2023 Sean Larkin
 **is_terminal_polyfill 1.70.2**  
 Copyright (c) Individual contributors
 
-**libc 0.2.190**  
+**keyring 4.2.0**  
+Copyright (c) 2016 keyring Developers
+
+**keyring-core 1.0.0**  
+Copyright (c) 2016 keyring Developers
+
+**libc 0.2.191**  
 Copyright (c) The Rust Project Developers
+
+**linux-raw-sys 0.12.1**  
+Copyrights in the `linux-raw-sys` project are retained by their contributors
 
 **litemap 0.8.3**  
 Copyright © 2020-2024 Unicode, Inc
@@ -420,11 +593,38 @@ Copyright (c) 2020 Frommi
 **mio 1.2.4**  
 Copyright (c) 2014 Carl Lerche and other MIO contributors
 
-**open 5.4.4**  
+**num 0.4.3**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-bigint 0.4.8**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-complex 0.4.6**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-integer 0.1.47**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-iter 0.1.46**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-rational 0.4.2**  
+Copyright (c) 2014 The Rust Project Developers
+
+**num-traits 0.2.19**  
+Copyright (c) 2014 The Rust Project Developers
+
+**once_cell_polyfill 1.70.2**  
+Copyright (c) Individual contributors
+
+**open 5.4.5**  
 Copyright © `2015` `Sebastian Thiel`
 
 **openssl-probe 0.2.1**  
 Copyright (c) 2014 Alex Crichton
+
+**parking 2.2.1**  
+Copyright 2014-2020 The Rust Project Developers
 
 **percent-encoding 2.3.2**  
 Copyright (c) 2013-2025 The rust-url developers
@@ -432,13 +632,28 @@ Copyright (c) 2013-2025 The rust-url developers
 **potential_utf 0.1.6**  
 Copyright © 2020-2024 Unicode, Inc
 
+**regex 1.13.1**  
+Copyright (c) 2014 The Rust Project Developers
+
+**regex-automata 0.4.18**  
+Copyright (c) 2014 The Rust Project Developers
+
+**regex-syntax 0.8.11**  
+Copyright (c) 2014 The Rust Project Developers
+
 **reqwest 0.13.5**  
 Copyright 2016 Sean McArthur  
 Copyright (c) 2016-2026 Sean McArthur
 
-**rustls 0.23.40**  
-Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>  
-Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>
+**roff 1.1.1**  
+Copyright (c) Individual contributors
+
+**rustix 1.1.5**  
+Copyrights in the `rustix` project are retained by their contributors
+
+**rustls 0.23.46**  
+Copyright (c) 2016, Joseph Birr-Pixton <jpixton@gmail.com>  
+Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
 
 **rustls-native-certs 0.8.4**  
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>  
@@ -451,8 +666,17 @@ Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
 **rustls-platform-verifier 0.7.0**  
 Copyright (c) 2022 1Password
 
-**rustls-webpki 0.103.13**  
+**rustls-webpki 0.103.16**  
 Copyright 2015 Brian Smith
+
+**secret-service 5.2.0**  
+Copyright (c) 2025 secret-service Developers
+
+**security-framework 3.7.0**  
+Copyright (c) 2015 Steven Fackler
+
+**security-framework-sys 2.17.0**  
+Copyright (c) 2015 Steven Fackler
 
 **serde_spanned 1.1.2**  
 Copyright Individual contributors  
@@ -461,11 +685,14 @@ Copyright (c) Individual contributors
 **serde_urlencoded 0.7.1**  
 Copyright (c) 2016 Anthony Ramine
 
-**sha2 0.11.0**  
+**sha2 0.11.3**  
 Copyright (c) 2016-2026 The RustCrypto Project Developers  
 Copyright (c) 2016 Artyom Pavlov  
 Copyright (c) 2009-2013 Mozilla Foundation  
 Copyright (c) 2006-2009 Graydon Hoare
+
+**signal-hook-registry 1.4.8**  
+Copyright (c) 2017 tokio-jsonrpc developers
 
 **simd-adler32 0.3.10**  
 Copyright (c) [2021] [Marvin Countryman]
@@ -492,15 +719,15 @@ Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reser
 Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved
 
 **synstructure 0.14.0**  
+Copyright 2016 Nika Layzell
 
 **tar 0.4.46**  
 Copyright (c) The tar-rs Project Contributors
-Copyright 2016 Nika Layzell
 
 **tinystr 0.8.4**  
 Copyright © 2020-2024 Unicode, Inc
 
-**tokio 1.53.2**  
+**tokio 1.54.1**  
 Copyright (c) Tokio Contributors
 
 **tokio-macros 2.7.2**  
@@ -514,7 +741,7 @@ Copyright (c) 2017 quininer kel
 **tokio-util 0.7.18**  
 Copyright (c) Tokio Contributors
 
-**toml 1.1.8+spec-1.1.0**  
+**toml 1.2.0+spec-1.1.0**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
@@ -522,11 +749,15 @@ Copyright (c) Individual contributors
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
+**toml_edit 0.25.17+spec-1.1.0**  
+Copyright Individual contributors  
+Copyright (c) Individual contributors
+
 **toml_parser 1.1.5+spec-1.1.0**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
-**toml_writer 1.1.3+spec-1.1.0**  
+**toml_writer 1.2.0+spec-1.1.0**  
 Copyright Individual contributors  
 Copyright (c) Individual contributors
 
@@ -545,6 +776,9 @@ Copyright (c) 2019 Tower Contributors
 **tracing 0.1.44**  
 Copyright (c) 2019 Tokio Contributors
 
+**tracing-attributes 0.1.31**  
+Copyright (c) 2019 Tokio Contributors
+
 **tracing-core 0.1.36**  
 Copyright (c) 2019 Tokio Contributors
 
@@ -559,7 +793,10 @@ Copyright (c) 2014 Paho Lurie-Gregg
 **unicode-ident 1.0.26**  
 Copyright © 1991-2023 Unicode, Inc
 
-**url 2.5.8**  
+**untrusted 0.9.0**  
+Copyright 2015-2016 Brian Smith
+
+**url 2.5.9**  
 Copyright (c) 2013-2025 The rust-url developers
 
 **utf8_iter 1.0.4**  
@@ -568,8 +805,21 @@ Copyright Mozilla Foundation
 **utf8parse 0.2.2**  
 Copyright (c) 2016 Joe Wilm
 
+**uuid 1.28.0**  
+Copyright (c) 2014 The Rust Project Developers  
+Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
+
 **want 0.3.2**  
 Copyright (c) 2018-2019 Sean McArthur
+
+**windows-link 0.2.1**  
+Copyright (c) Microsoft Corporation
+
+**windows-native-keyring-store 1.1.0**  
+Copyright (c) 2016 keyring Developers
+
+**windows-sys 0.61.2**  
+Copyright (c) Microsoft Corporation
 
 **writeable 0.6.4**  
 Copyright © 2020-2024 Unicode, Inc
@@ -583,6 +833,21 @@ Copyright © 2020-2024 Unicode, Inc
 **yoke-derive 0.8.4**  
 Copyright © 2020-2024 Unicode, Inc
 
+**zbus 5.19.0**  
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+
+**zbus-secret-service-keyring-store 1.0.1**  
+Copyright (c) 2016 keyring Developers
+
+**zbus_macros 5.19.0**  
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+
+**zbus_names 4.3.4**  
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+
+**zcheapstr 1.1.0**  
+Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
+
 **zerofrom 0.1.8**  
 Copyright © 2020-2024 Unicode, Inc
 
@@ -592,6 +857,9 @@ Copyright © 2020-2024 Unicode, Inc
 **zeroize 1.9.0**  
 Copyright (c) 2018-2026 The RustCrypto Project Developers
 
+**zeroize_derive 1.5.0**  
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+
 **zerotrie 0.2.5**  
 Copyright © 2020-2024 Unicode, Inc
 
@@ -600,6 +868,15 @@ Copyright © 2020-2024 Unicode, Inc
 
 **zerovec-derive 0.11.6**  
 Copyright © 2020-2024 Unicode, Inc
+
+**zip 9.9.0**  
+Copyright (c) 2014 Mathijs van de Nes
+
+**zvariant 5.15.0**  
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
+
+**zvariant_derive 5.15.0**  
+Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
 ## License texts
 
