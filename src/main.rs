@@ -95,6 +95,8 @@ enum Command {
     Profiles(commands::profiles::ProfilesArgs),
     /// Saved reports, their data and PDFs, scheduled e-mails and deliveries
     Reports(commands::reports::ReportsArgs),
+    /// The IP addresses the robots reach your services from, to allow in a firewall
+    RobotAddresses(commands::robot_addresses::RobotAddressesArgs),
     /// List and inspect scenario runs
     Runs(commands::runs::RunsArgs),
     /// Browse the catalog of scenarios and their groups
@@ -228,6 +230,7 @@ async fn run(cli: Cli) -> Result<()> {
         Command::Planning(args) => commands::planning::run(&ctx, args).await?,
         Command::Profiles(args) => commands::profiles::run(&ctx, args).await?,
         Command::Reports(args) => commands::reports::run(&ctx, args).await?,
+        Command::RobotAddresses(args) => commands::robot_addresses::run(&ctx, args).await?,
         Command::Runs(args) => commands::runs::run(&ctx, args).await?,
         Command::Scenarios(args) => commands::scenarios::run(&ctx, args).await?,
         Command::Security(args) => commands::security::run(&ctx, args).await?,

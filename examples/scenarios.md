@@ -16,6 +16,7 @@ The catalog, one scenario's figures and documents, its settings and thresholds, 
 2bec scenarios response-times <scenario>             # milliseconds down to the step responsible
 2bec scenarios voice-quality <scenario>              # MOS, error rate, jitter of every call
 2bec scenarios groups list / get <group>
+2bec robot-addresses --allow-now                     # the robots' IP addresses, to allow in a firewall
 ```
 
 Scenario ids are what `runs list --scenario` and `runs trigger` take.

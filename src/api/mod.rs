@@ -15,6 +15,7 @@ pub mod page;
 pub mod people;
 pub mod planning;
 pub mod reports;
+pub mod robots;
 #[expect(
     dead_code,
     reason = "diagnosis, artifact, tag and request types land with their commands"

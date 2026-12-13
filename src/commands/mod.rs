@@ -15,6 +15,7 @@ pub mod neutralizations;
 pub mod planning;
 pub mod profiles;
 pub mod reports;
+pub mod robot_addresses;
 pub mod runs;
 pub mod scenarios;
 pub mod security;
