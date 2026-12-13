@@ -58,6 +58,7 @@ const TABLE: &[(&str, &str, &str)] = &[
     ("GET", "v2/metrics/availability/pdf", "reports:read"),
     ("GET", "v2/metrics/response-times/pdf", "reports:read"),
     ("GET", "v2/metrics/voice-quality/pdf", "reports:read"),
+    ("GET", "v2/metrics/social/pdf", "reports:read"),
     ("GET", "v2/reports", "reports:read"),
     ("POST", "v2/reports", "reports:write"),
     ("GET", "v2/reports/{}", "reports:read"),

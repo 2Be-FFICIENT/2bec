@@ -1011,6 +1011,111 @@ async fn metrics_pdf_sends_the_selection_and_stat() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn metrics_pdf_social_sends_its_own_options() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v2/metrics/social/pdf"))
+        .and(query_param("scenario", SCENARIO))
+        .and(query_param("period", "last30d"))
+        .and(query_param("interval", "240"))
+        .and(query_param("analysis", "off"))
+        .and(query_param("ratings", "off"))
+        .and(query_param("lang", "en"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "application/pdf")
+                .set_body_bytes(b"%PDF-social".to_vec()),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    // Without the flags, neither part is turned off.
+    Mock::given(method("GET"))
+        .and(path("/v2/metrics/social/pdf"))
+        .and(query_param_is_missing("analysis"))
+        .and(query_param_is_missing("ratings"))
+        .and(query_param_is_missing("interval"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .insert_header("content-type", "application/pdf")
+                .set_body_bytes(b"%PDF-full".to_vec()),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let dir = TempDir::new().unwrap();
+
+    let out = cmd(&server, &dir)
+        .args([
+            "metrics",
+            "pdf",
+            "social",
+            "--scenario",
+            SCENARIO,
+            "--period",
+            "last30d",
+            "--interval",
+            "240",
+            "--no-analysis",
+            "--no-ratings",
+            "--lang",
+            "en",
+            "-o",
+            "-",
+        ])
+        .assert()
+        .success()
+        .get_output()
+        .stdout
+        .clone();
+    assert_eq!(out, b"%PDF-social");
+    let target = dir.path().join("social.pdf");
+    cmd(&server, &dir)
+        .args(["metrics", "pdf", "social", "-o"])
+        .arg(&target)
+        .assert()
+        .success();
+    assert_eq!(std::fs::read(&target).unwrap(), b"%PDF-full");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn metrics_pdf_keeps_each_option_to_its_dashboard() {
+    let server = MockServer::start().await;
+    let dir = TempDir::new().unwrap();
+
+    for (args, message) in [
+        (
+            vec!["social", "--planning", "scriptVersion"],
+            "--planning does not apply to the social PDF",
+        ),
+        (
+            vec!["social", "--interval", "7"],
+            "--interval must be one of 10, 15, 30, 60, 120, 240",
+        ),
+        (
+            vec!["social", "--stat", "p50"],
+            "--stat only applies to the response-times PDF",
+        ),
+        (
+            vec!["availability", "--no-ratings"],
+            "only apply to the social PDF",
+        ),
+        (
+            vec!["voice-quality", "--interval", "60"],
+            "only apply to the social PDF",
+        ),
+    ] {
+        cmd(&server, &dir)
+            .args(["metrics", "pdf"])
+            .args(args)
+            .assert()
+            .code(1)
+            .stderr(predicate::str::contains(message));
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn scope_missing_names_reports_read() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
