@@ -11,6 +11,30 @@ fn cmd() -> Command {
     c
 }
 
+/// Building the command tree must stay well under the 1 MiB of stack a main
+/// thread gets on Windows: half of it here. An unoptimized build does not
+/// fit, hence `opt-level = 1` in the dev profile.
+#[cfg(unix)]
+#[test]
+fn the_command_tree_fits_a_small_main_stack() {
+    let bin = assert_cmd::cargo::cargo_bin("2bec");
+    for args in ["completion bash", "man", "runs list --help"] {
+        let out = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(format!("ulimit -s 512 && exec \"$0\" {args}"))
+            .arg(&bin)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "`2bec {args}` under a 512 KiB stack: {:?}\n{}",
+            out.status,
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(!out.stdout.is_empty());
+    }
+}
+
 #[test]
 fn completion_scripts_cover_the_commands() {
     for (shell, needle) in [
