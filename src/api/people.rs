@@ -146,6 +146,26 @@ pub struct SecuritySettings {
     pub two_factor_exempt_count: i64,
     pub without_mobile_count: i64,
     pub without_email_count: i64,
+    /// Who can answer strong authentication under the policy in force; null
+    /// while the sign-in service cannot tell what the users set up.
+    #[serde(default)]
+    pub reach: Option<TwoFactorReach>,
+}
+
+/// The users counted under the strong authentication policy in force, then
+/// what they set up for themselves whatever the policy says.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TwoFactorReach {
+    /// The users the policy asks a verification of.
+    pub required: i64,
+    /// Those among them with no way to answer.
+    pub cannot_answer: i64,
+    pub authenticator: i64,
+    pub passkey: i64,
+    /// A verification of their own: application, or codes by e-mail or SMS.
+    pub own_two_factor: i64,
+    pub no_own_method: i64,
 }
 
 /// `GET /v2/users/{id}/two-factor`: a user's strong authentication as the

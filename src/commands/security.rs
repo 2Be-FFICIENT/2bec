@@ -73,6 +73,19 @@ async fn settings(ctx: &Context, out: OutputArgs) -> Result<()> {
     println!("  Exempted from 2FA:     {}", s.two_factor_exempt_count);
     println!("  Without mobile:        {}", s.without_mobile_count);
     println!("  Without e-mail:        {}", s.without_email_count);
+    println!();
+    println!("Reach of strong authentication:");
+    match &s.reach {
+        Some(r) => {
+            println!("  Asked by the policy:   {}", r.required);
+            println!("  Cannot answer:         {}", r.cannot_answer);
+            println!("  Authenticator app:     {}", r.authenticator);
+            println!("  Passkey:               {}", r.passkey);
+            println!("  Own verification:      {}", r.own_two_factor);
+            println!("  Nothing set up:        {}", r.no_own_method);
+        }
+        None => println!("  unknown: the sign-in service cannot tell right now"),
+    }
     Ok(())
 }
 
