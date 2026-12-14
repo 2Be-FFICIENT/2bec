@@ -31,6 +31,25 @@ access in its administration pages. Until then every call made with your own
 login answers `403 personal-access-closed` (exit code 3) and nothing is
 stored by `auth login`: ask for the switch, or use an API key.
 
+## Staff of the platform
+
+A 2Be-FFICIENT staff account belongs to no space, so the identity server asks
+which one at login. From there the CLI works in that space as one of its
+administrators would, and what you write is recorded in its history as done
+by staff. One login serves one space; keep a profile per space and switch
+between them:
+
+```sh
+2bec --profile acme auth login       # choose Acme on the login page
+2bec --profile globex auth login     # choose Globex
+2bec --profile acme runs list        # one command in Acme
+2bec config profile use globex       # Globex from now on
+2bec auth status                     # the space the current profile works in
+```
+
+The space is fixed for the life of the login, renewals included: to work in
+another one, log in on another profile.
+
 Profiles can pin the identity server and client for other environments:
 
 ```toml
