@@ -172,6 +172,7 @@ fn is_auth_code(code: &str) -> bool {
             | "token-expired"
             | "scope-missing"
             | "staff-not-allowed"
+            | "staff-locked"
             | "personal-access-closed"
     )
 }
@@ -195,7 +196,12 @@ fn auth_message(p: &Problem) -> String {
             }
             None => "credential lacks the scope this command needs".into(),
         },
-        "staff-not-allowed" => "staff accounts cannot use the API: use an API key".into(),
+        "staff-not-allowed" => "this login is a staff account's and names no space: run \
+             `2bec auth login` and choose the space, or use an API key"
+            .into(),
+        "staff-locked" => {
+            "your staff access is locked: ask a staff member holding the platform right".into()
+        }
         "personal-access-closed" => "this space only accepts API keys: ask a Scenario Admin to \
              open personal access, or log in with an API key (`2bec auth login --with-token`)"
             .into(),
@@ -279,6 +285,23 @@ mod tests {
             e.to_string(),
             "this space only accepts API keys: ask a Scenario Admin to open personal access, \
              or log in with an API key (`2bec auth login --with-token`)"
+        );
+    }
+
+    #[test]
+    fn staff_refusals_are_auth_failures() {
+        let e = ApiError::from_response(403, None, &body("staff-not-allowed", 403));
+        assert_eq!(e.exit_code(), exit::AUTH);
+        assert_eq!(
+            e.to_string(),
+            "this login is a staff account's and names no space: run `2bec auth login` and \
+             choose the space, or use an API key"
+        );
+        let e = ApiError::from_response(403, None, &body("staff-locked", 403));
+        assert_eq!(e.exit_code(), exit::AUTH);
+        assert_eq!(
+            e.to_string(),
+            "your staff access is locked: ask a staff member holding the platform right"
         );
     }
 
