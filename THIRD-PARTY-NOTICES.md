@@ -59,7 +59,7 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/core-foundation-rs> |
 | cpubits | 0.1.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
 | cpufeatures | 0.3.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/utils> |
-| crc32fast | 1.5.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/srijs/rust-crc32fast> |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/srijs/rust-crc32fast> |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/crossbeam-rs/crossbeam> |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/RustCrypto/traits> |
 | ctutils | 0.4.8 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/RustCrypto/utils> |
@@ -77,7 +77,7 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/event-listener-strategy> |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/smol-rs/fastrand> |
 | filetime | 0.2.29 | MIT/Apache-2.0 | Apache-2.0 | <https://github.com/alexcrichton/filetime> |
-| flate2 | 1.1.11 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/flate2-rs> |
+| flate2 | 1.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/flate2-rs> |
 | fnv | 1.0.7 | Apache-2.0 / MIT | MIT | <https://github.com/servo/rust-fnv> |
 | form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/servo/rust-url> |
 | futures-channel | 0.3.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/futures-rs> |
@@ -121,14 +121,14 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | itoa | 1.0.18 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/itoa> |
 | keyring | 4.2.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/keyring-rs> |
 | keyring-core | 1.0.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/keyring-core.git> |
-| libc | 0.2.191 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/libc> |
+| libc | 0.2.192 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/libc> |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/sunfishcode/linux-raw-sys> |
 | litemap | 0.8.3 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | log | 0.4.34 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/log> |
 | memchr | 2.8.3 | Unlicense OR MIT | MIT | <https://github.com/BurntSushi/memchr> |
 | mime | 0.3.17 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/hyperium/mime> |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | Apache-2.0 | <https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide> |
-| mio | 1.2.4 | MIT | MIT | <https://github.com/tokio-rs/mio> |
+| mio | 1.2.6 | MIT | MIT | <https://github.com/tokio-rs/mio> |
 | num | 0.4.3 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num> |
 | num-bigint | 0.4.8 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-bigint> |
 | num-complex | 0.4.6 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-num/num-complex> |
@@ -156,7 +156,7 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | regex-syntax | 0.8.11 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-lang/regex> |
 | reqwest | 0.13.5 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/seanmonstar/reqwest> |
 | roff | 1.1.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rust-cli/roff-rs> |
-| rpassword | 7.5.5 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rpassword> |
+| rpassword | 8.0.0 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rpassword> |
 | rtoolbox | 0.0.6 | Apache-2.0 | Apache-2.0 | <https://github.com/conradkleinespel/rtoolbox> |
 | rustix | 1.1.5 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/bytecodealliance/rustix> |
 | rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | Apache-2.0 | <https://github.com/rustls/rustls> |
@@ -188,11 +188,11 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | syn | 3.0.10 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/syn> |
 | sync_wrapper | 1.0.2 | Apache-2.0 | Apache-2.0 | <https://github.com/Actyx/sync_wrapper> |
 | synstructure | 0.14.0 | MIT | MIT | <https://github.com/mystor/synstructure> |
-| tar | 0.4.46 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/composefs/tar-rs> |
-| thiserror | 2.0.21 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
-| thiserror-impl | 2.0.21 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
+| tar | 0.4.47 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/composefs/tar-rs> |
+| thiserror | 2.0.27 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
+| thiserror-impl | 2.0.27 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/dtolnay/thiserror> |
 | tinystr | 0.8.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
-| tokio | 1.54.1 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
+| tokio | 1.55.1 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
 | tokio-macros | 2.7.2 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
 | tokio-rustls | 0.26.4 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/rustls/tokio-rustls> |
 | tokio-util | 0.7.18 | MIT | MIT | <https://github.com/tokio-rs/tokio> |
@@ -219,16 +219,18 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | uuid | 1.28.0 | Apache-2.0 OR MIT | Apache-2.0 | <https://github.com/uuid-rs/uuid> |
 | want | 0.3.2 | MIT | MIT | <https://github.com/seanmonstar/want> |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | windows-native-keyring-store | 1.1.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/windows-native-keyring-store.git> |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/microsoft/windows-rs> |
 | winnow | 1.0.4 | MIT | MIT | <https://github.com/winnow-rs/winnow> |
 | writeable | 0.6.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | xattr | 1.6.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/Stebalien/xattr> |
 | yoke | 0.8.3 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | yoke-derive | 0.8.4 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
-| zbus | 5.19.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zbus | 5.19.2 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 | zbus-secret-service-keyring-store | 1.0.1 | MIT OR Apache-2.0 | Apache-2.0 | <https://github.com/open-source-cooperative/zbus-secret-service-keyring-store.git> |
-| zbus_macros | 5.19.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zbus_macros | 5.19.2 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 | zbus_names | 4.3.4 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 | zcheapstr | 1.1.0 | MIT | MIT | <https://github.com/z-galaxy/zcheapstr/> |
 | zerofrom | 0.1.8 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
@@ -238,11 +240,11 @@ Dev-only dependencies (test harnesses, mock servers) are not part of the shipped
 | zerotrie | 0.2.5 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zerovec | 0.11.8 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
 | zerovec-derive | 0.11.6 | Unicode-3.0 | Unicode-3.0 | <https://github.com/unicode-org/icu4x> |
-| zip | 9.9.0 | MIT | MIT | <https://github.com/zip-rs/zip2> |
+| zip | 9.10.1 | MIT | MIT | <https://github.com/zip-rs/zip2> |
 | zmij | 1.0.23 | MIT | MIT | <https://github.com/dtolnay/zmij> |
-| zvariant | 5.15.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zvariant | 5.15.2 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 | zvariant_derive | 5.15.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
-| zvariant_utils | 4.2.0 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
+| zvariant_utils | 4.2.1 | MIT | MIT | <https://github.com/z-galaxy/zbus/> |
 
 ## Copyright notices
 
@@ -380,7 +382,7 @@ Copyright (c) 2023-2026 The RustCrypto Project Developers
 **cpufeatures 0.3.1**  
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 
-**crc32fast 1.5.2**  
+**crc32fast 1.5.6**  
 Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
 
 **crossbeam-utils 0.8.23**  
@@ -422,7 +424,7 @@ Copyright (c) 2014 Chris Wong
 **filetime 0.2.29**  
 Copyright (c) 2014 Alex Crichton
 
-**flate2 1.1.11**  
+**flate2 1.2.0**  
 Copyright (c) 2014-2026 Alex Crichton
 
 **fnv 1.0.7**  
@@ -565,7 +567,7 @@ Copyright (c) 2016 keyring Developers
 **keyring-core 1.0.0**  
 Copyright (c) 2016 keyring Developers
 
-**libc 0.2.191**  
+**libc 0.2.192**  
 Copyright (c) The Rust Project Developers
 
 **linux-raw-sys 0.12.1**  
@@ -590,7 +592,7 @@ Copyright (c) 2017 Frommi
 Copyright (c) 2017-2024 oyvindln  
 Copyright (c) 2020 Frommi
 
-**mio 1.2.4**  
+**mio 1.2.6**  
 Copyright (c) 2014 Carl Lerche and other MIO contributors
 
 **num 0.4.3**  
@@ -721,13 +723,13 @@ Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved
 **synstructure 0.14.0**  
 Copyright 2016 Nika Layzell
 
-**tar 0.4.46**  
+**tar 0.4.47**  
 Copyright (c) The tar-rs Project Contributors
 
 **tinystr 0.8.4**  
 Copyright © 2020-2024 Unicode, Inc
 
-**tokio 1.54.1**  
+**tokio 1.55.1**  
 Copyright (c) Tokio Contributors
 
 **tokio-macros 2.7.2**  
@@ -815,10 +817,16 @@ Copyright (c) 2018-2019 Sean McArthur
 **windows-link 0.2.1**  
 Copyright (c) Microsoft Corporation
 
+**windows-link 0.101.0**  
+Copyright (c) Microsoft Corporation
+
 **windows-native-keyring-store 1.1.0**  
 Copyright (c) 2016 keyring Developers
 
 **windows-sys 0.61.2**  
+Copyright (c) Microsoft Corporation
+
+**windows-sys 0.101.0**  
 Copyright (c) Microsoft Corporation
 
 **writeable 0.6.4**  
@@ -833,13 +841,13 @@ Copyright © 2020-2024 Unicode, Inc
 **yoke-derive 0.8.4**  
 Copyright © 2020-2024 Unicode, Inc
 
-**zbus 5.19.0**  
+**zbus 5.19.2**  
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
 **zbus-secret-service-keyring-store 1.0.1**  
 Copyright (c) 2016 keyring Developers
 
-**zbus_macros 5.19.0**  
+**zbus_macros 5.19.2**  
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
 **zbus_names 4.3.4**  
@@ -869,10 +877,10 @@ Copyright © 2020-2024 Unicode, Inc
 **zerovec-derive 0.11.6**  
 Copyright © 2020-2024 Unicode, Inc
 
-**zip 9.9.0**  
+**zip 9.10.1**  
 Copyright (c) 2014 Mathijs van de Nes
 
-**zvariant 5.15.0**  
+**zvariant 5.15.2**  
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
 **zvariant_derive 5.15.0**  
